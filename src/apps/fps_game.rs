@@ -75,7 +75,7 @@ const TOOLBAR_H: usize = 26;
 
 /// İç çözünürlük ölçeği (1 = pencere çözünürlüğü).
 const RENDER_SCALE_MIN: usize = 1;
-const RENDER_SCALE_MAX: usize = 3;
+const RENDER_SCALE_MAX: usize = 8;
 
 /// Z-buffer kapasitesi (iç sütun sayısı üst sınırı).
 const ZBUF_MAX: usize = 1600;
@@ -85,8 +85,14 @@ const DOOR_ANIM_TICKS: f32 = 12.0;
 
 /// Düşman türleri için can değerleri.
 const ENEMY_HP: [u8; 3] = [2, 3, 4];
-/// Düşman türleri için hız.
-const ENEMY_SPEED: [f32; 3] = [0.030, 0.026, 0.034];
+/// Düşman türleri için hız (dünya birimi / 60 Hz kare).
+const ENEMY_SPEED: [f32; 3] = [0.018, 0.016, 0.020];
+/// Seviye başladığında oyuncuya tepki vermesi için tanınan süre (60 Hz kare).
+// Oyuncuya yön bulması ve silahını hazırlaması için daha geniş başlangıç
+// süresi. 60 Hz mantıkta 3 saniyeye karşılık gelir.
+const ENEMY_SPAWN_GRACE_TICKS: usize = 180;
+/// Düşmanların oyuncudan koruduğu en yakın mesafe.
+const ENEMY_KEEP_DISTANCE: f32 = 1.65;
 
 // ---------------------------------------------------------------------------
 // Yardımcılar
@@ -281,6 +287,7 @@ pub struct FpsGameApp {
     sprites: Sprites,
     enemies: [Enemy; MAX_ENEMIES],
     enemy_count: usize,
+    enemy_grace_ticks: usize,
     pickups: [Pickup; MAX_PICKUPS],
     pickup_count: usize,
     doors: [Door; MAX_DOORS],
@@ -405,6 +412,7 @@ impl FpsGameApp {
                 alert: false,
             }; MAX_ENEMIES],
             enemy_count: 0,
+            enemy_grace_ticks: 0,
             pickups: [Pickup {
                 x: 0.0,
                 y: 0.0,
@@ -477,6 +485,7 @@ impl FpsGameApp {
     fn load_level(&mut self, index: usize) {
         self.level_index = index.min(fps_level::LEVEL_COUNT - 1);
         self.level = fps_level::load(self.level_index);
+        self.enemy_grace_ticks = ENEMY_SPAWN_GRACE_TICKS;
 
         // Düşmanlar.
         self.enemy_count = 0;
@@ -772,7 +781,7 @@ impl FpsGameApp {
         // Göreceli hareket doğal 1:1 dönüş sağlar.
         let moved = dx != 0.0 || dy != 0.0;
         if moved {
-            self.look(dx, dy);
+            self.handle_mouse_motion(dx as i32, dy as i32);
         }
 
         // Kenar sürükleme: yalnızca imleç hareket ediyorken etkin.
@@ -975,6 +984,12 @@ impl FpsGameApp {
         if self.result != GameResult::Playing {
             return;
         }
+        // Bu maske "şu anda basılı" durumunu temsil eder. Önceki karedeki
+        // bitleri temizlemeden yalnızca OR'lamak, tuş bırakıldıktan sonra
+        // hareketin takılı kalmasına ve klavye hissinin bozulmasına neden
+        // oluyordu. Her oyun karesinde donanımın güncel durumundan yeniden
+        // oluşturuyoruz.
+        self.key_mask = 0;
         if kbd.is_held(0x11) {
             self.key_mask |= KEY_W;
         }
@@ -1469,7 +1484,7 @@ impl FpsGameApp {
 
     /// Yarım kalan karede çözünürlüğü hemen düşürerek sonraki denemeyi hızlandırır.
     pub fn record_incomplete_frame(&mut self) {
-        self.render_scale = (self.render_scale + 1).min(RENDER_SCALE_MAX);
+        self.render_scale = (self.render_scale + 2).min(RENDER_SCALE_MAX);
     }
 
     /// 3B sahneyi çizer (raycasting). `budget_ms` ile render süresi sınırlanır.
@@ -1534,57 +1549,72 @@ impl FpsGameApp {
 
         // A slow plane pass must not starve walls and enemies. Give each
         // render layer its own share so later layers still get drawn when
-        // an earlier one is incomplete.
+        // an earlier one is incomplete. A layer is skipped entirely when the
+        // remaining total budget is already exhausted.
         let __t0 = crate::monotonic_ms();
+        let total_budget = TimeBudget::new(budget_ms);
         let planes_budget_ms = budget_ms / 4;
         let walls_budget_ms = budget_ms / 2;
         let sprites_budget_ms = budget_ms.saturating_sub(planes_budget_ms + walls_budget_ms);
-        let planes_complete = self.render_planes(
-            fb,
-            win_x,
-            win_y,
-            scale,
-            iw,
-            horizon_f,
-            v_scale,
-            col_start,
-            col_end,
-            row_start,
-            row_end,
-            &TimeBudget::new(planes_budget_ms),
-        );
+
+        let planes_complete = if total_budget.is_active() {
+            self.render_planes(
+                fb,
+                win_x,
+                win_y,
+                scale,
+                iw,
+                horizon_f,
+                v_scale,
+                col_start,
+                col_end,
+                row_start,
+                row_end,
+                &TimeBudget::new(planes_budget_ms),
+            )
+        } else {
+            false
+        };
         let __m1 = crate::monotonic_ms();
-        let walls_complete = self.render_walls(
-            fb,
-            win_x,
-            win_y,
-            scale,
-            ih,
-            horizon_f,
-            v_scale,
-            col_start,
-            col_end,
-            row_start,
-            row_end,
-            &TimeBudget::new(walls_budget_ms),
-        );
+        let walls_complete = if total_budget.is_active() {
+            self.render_walls(
+                fb,
+                win_x,
+                win_y,
+                scale,
+                ih,
+                horizon_f,
+                v_scale,
+                col_start,
+                col_end,
+                row_start,
+                row_end,
+                &TimeBudget::new(walls_budget_ms),
+            )
+        } else {
+            false
+        };
         let __m2 = crate::monotonic_ms();
-        let sprites_complete = self.render_sprites(
-            fb,
-            win_x,
-            win_y,
-            scale,
-            iw,
-            ih,
-            horizon_f,
-            v_scale,
-            focal,
-            col_start,
-            col_end,
-            row_start,
-            row_end,
-            &TimeBudget::new(sprites_budget_ms),
-        );
+        let sprites_complete = if total_budget.is_active() {
+            self.render_sprites(
+                fb,
+                win_x,
+                win_y,
+                scale,
+                iw,
+                ih,
+                horizon_f,
+                v_scale,
+                focal,
+                col_start,
+                col_end,
+                row_start,
+                row_end,
+                &TimeBudget::new(sprites_budget_ms),
+            )
+        } else {
+            false
+        };
         let __m3 = crate::monotonic_ms();
         let cancelled = !(planes_complete && walls_complete && sprites_complete);
 
@@ -1880,7 +1910,7 @@ impl FpsGameApp {
 
             let fb_x = win_x + x * scale;
             for y in draw_start..draw_end {
-                if y & 15 == 0 && budget.is_expired() {
+                if y & 3 == 0 && budget.is_expired() {
                     return false;
                 }
                 let color = if hidden {
@@ -1890,10 +1920,8 @@ impl FpsGameApp {
                 };
                 let shaded = shade_color(color, factor);
                 let fy = win_y + y * scale;
-                for dy in 0..scale {
-                    unsafe {
-                        fb.fill_scene_span(fb_x, fy + dy, scale, shaded);
-                    }
+                unsafe {
+                    fb.fill_scene_rect(fb_x, fy, scale, scale, shaded);
                 }
                 tex_v = (tex_v + 1) & TEX_MASK;
             }
@@ -1937,7 +1965,12 @@ impl FpsGameApp {
         }
         order[..count].sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(core::cmp::Ordering::Equal));
 
-        for entry in order[..count].iter() {
+        // Çok sayıda düşman aynı anda görünür olduğunda sprite çizimi,
+        // özellikle yakın sprite'larda, tek kareyi kilitleyebiliyordu.
+        // En yakın 12 sprite oynanış için yeterlidir; uzaktakiler zaten
+        // duvar/derinlik ve küçük boyut nedeniyle görsel olarak önemsizdir.
+        let sprite_start = count.saturating_sub(12);
+        for entry in order[sprite_start..count].iter() {
             if budget.is_expired() {
                 return false;
             }
@@ -2182,7 +2215,7 @@ impl FpsGameApp {
                     // ardışık sütunlar tek span olarak doldurulur.
                     let mut cx = ix0;
                     while cx < ix1 {
-                        if (cx & 7) == 0 && budget.is_expired() {
+                        if (cx & 3) == 0 && budget.is_expired() {
                             return false;
                         }
                         if self.zbuf[cx as usize] < depth {
@@ -2196,14 +2229,12 @@ impl FpsGameApp {
                         let run_x = win_x + run0 as usize * scale;
                         let run_len = (cx - run0) as usize * scale;
                         for y in iy0..iy1 {
-                            if (y & 7) == 0 && budget.is_expired() {
+                            if (y & 3) == 0 && budget.is_expired() {
                                 return false;
                             }
                             let fy = win_y + y as usize * scale;
-                            for dy in 0..scale {
-                                unsafe {
-                                    fb.fill_scene_span(run_x, fy + dy, run_len, shaded);
-                                }
+                            unsafe {
+                                fb.fill_scene_rect(run_x, fy, run_len, scale, shaded);
                             }
                         }
                     }
@@ -2232,7 +2263,7 @@ impl FpsGameApp {
             }
             let fb_x = win_x + sx_u * scale;
             for y in draw_start..draw_end {
-                if (y & 15) == 0 && budget.is_expired() {
+                if (y & 3) == 0 && budget.is_expired() {
                     return false;
                 }
                 let v = (((y as f32 + 0.5 - y_top) / sprite_h_px) * tex_h as f32) as usize;
@@ -2248,10 +2279,8 @@ impl FpsGameApp {
                     shaded = 0xFF4040;
                 }
                 let fy = win_y + y * scale;
-                for dy in 0..scale {
-                    unsafe {
-                        fb.fill_scene_span(fb_x, fy + dy, scale, shaded);
-                    }
+                unsafe {
+                    fb.fill_scene_rect(fb_x, fy, scale, scale, shaded);
                 }
             }
         }
@@ -3033,7 +3062,7 @@ impl FpsGameApp {
         let dt_ms = if self.last_update_ms == 0 {
             16
         } else {
-            now.saturating_sub(self.last_update_ms).clamp(8, 60)
+            now.saturating_sub(self.last_update_ms).clamp(8, 33)
         };
         self.last_update_ms = now;
         let dt = dt_ms as f32 / 16.6667;
@@ -3250,6 +3279,7 @@ impl FpsGameApp {
 
     /// Düşman yapay zekâsı.
     fn update_enemies(&mut self, audio_dev: &mut AudioDevice, ticks: usize) {
+        self.enemy_grace_ticks = self.enemy_grace_ticks.saturating_sub(ticks);
         for i in 0..self.enemy_count {
             let mut e = self.enemies[i];
             if e.attack_timer > 0 {
@@ -3270,19 +3300,35 @@ impl FpsGameApp {
             let dy = self.pos_y - e.y;
             let dist = fast_sqrt(dx * dx + dy * dy);
 
-            if !e.alert && dist < 9.0 && self.has_line_of_sight(e.x, e.y, dist) {
+            // Bir düşman oyuncunun merkezine çok yaklaşırsa yön vektörü
+            // güvenilmez hale gelir. Bu durumda atan2/normalizasyonun her
+            // karede farklı sonuç üretmesi düşmanın dönmesine ve AI'ın
+            // gereksiz yere kilitlenmesine yol açabilir. Düşmanı güvenli
+            // mesafede sabitleyip yalnızca saldırı zamanlayıcısını işleriz.
+            if !dist.is_finite() {
+                self.enemies[i] = e;
+                continue;
+            }
+
+            if self.enemy_grace_ticks == 0
+                && !e.alert
+                && dist > 0.001
+                && dist < 9.0
+                && self.has_line_of_sight(e.x, e.y, dist)
+            {
                 e.alert = true;
                 self.play_sound(audio_dev, SoundKind::Alert);
             }
 
             let mut should_attack = false;
             if e.alert && dist < 9.0 {
-                // Oyuncuya doğru yürü.
-                e.facing = fast_atan2(dy, dx);
-                if dist > 1.05 {
-                    let step = e.speed * ticks as f32;
-                    let nx = e.x + (dx / dist) * step;
-                    let ny = e.y + (dy / dist) * step;
+                if dist > ENEMY_KEEP_DISTANCE {
+                    // Oyuncuya doğru yürü ve yüzünü çevir.
+                    e.facing = fast_atan2(dy, dx);
+                    let safe_dist = dist.max(0.001);
+                    let step = (e.speed * ticks.min(4) as f32).min(dist - ENEMY_KEEP_DISTANCE);
+                    let nx = e.x + (dx / safe_dist) * step;
+                    let ny = e.y + (dy / safe_dist) * step;
                     if !self.enemy_blocked(nx, e.y) {
                         e.x = nx;
                     } else if !self.enemy_blocked(e.x, ny) {

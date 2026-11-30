@@ -73,6 +73,10 @@ const PLANE_LEN: f32 = 0.72;
 
 /// Trafik aracı sayısı.
 const MAX_TRAFFIC: usize = 12;
+/// Ekrana çizilen en yakın trafik araçları.
+const RENDERED_TRAFFIC: usize = 8;
+/// Yüz başına modelin ayırdığı kapasite (kutular ve cam detayları dahil).
+const TRAFFIC_FACE_CAPACITY: usize = 96;
 /// Toplanabilir ödül sayısı.
 const MAX_REWARDS: usize = 12;
 /// Render bütçesi (ms).
@@ -94,7 +98,10 @@ const WINDOW_COLOR: u32 = 0x8FC4DC;
 const WINDOW_LIT_COLOR: u32 = 0xF0DFA0;
 
 /// Bina tonları (gölgelendirilerek kullanılır).
-const BUILDING_TONES: [u32; 6] = [0x8A8F99, 0x6E7A8C, 0x9A8E7C, 0x7E8C7A, 0x8C7E8E, 0x9EA3AC];
+const BUILDING_TONES: [u32; 10] = [
+    0x8A8F99, 0x6E7A8C, 0x9A8E7C, 0x7E8C7A, 0x8C7E8E, 0x9EA3AC, 0x9A7563, 0x6D858A, 0xA08E62,
+    0x77717F,
+];
 
 /// Gerçekçi araç boyaları (gümüş, antrasit, beyaz, mavi, kırmızı, ...).
 const CAR_PAINT: [u32; 12] = [
@@ -1554,7 +1561,7 @@ impl CityDriveApp {
                 if other.axis != c.axis || other.road != c.road || other.lane_dir != c.lane_dir {
                     continue;
                 }
-                let d = (other.along() - c.along()) * c.lane_dir;
+                let d = other.along() - c.along();
                 if d > 0.0 && d < gap {
                     gap = d;
                     lead_speed = other.speed;
@@ -1576,7 +1583,7 @@ impl CityDriveApp {
                     LaneAxis::Horizontal => self.car_x * c.lane_dir,
                     LaneAxis::Vertical => self.car_y * c.lane_dir,
                 };
-                let d = (player_along - c.along()) * c.lane_dir;
+                let d = player_along - c.along();
                 if d > 0.0 && d < gap {
                     gap = d;
                     lead_speed = 0.0;
@@ -1596,49 +1603,6 @@ impl CityDriveApp {
                 c.brake = 0.0;
             }
             c.speed = c.speed.clamp(0.0, c.target_speed);
-
-            // Şerit değiştirme: yavaş araçın arkasında kalmak yerine boş şerite geç.
-            if gap < safe && c.speed < c.target_speed * 0.7 {
-                let other_lane_dir = -c.lane_dir;
-                let (_, other_lane_y) = lane_point(c.axis, c.road, other_lane_dir);
-                let my_lateral = match c.axis {
-                    LaneAxis::Horizontal => c.y,
-                    LaneAxis::Vertical => c.x,
-                };
-                let lateral_gap = absf(my_lateral - other_lane_y);
-                // Diğer şeritte aynı bölgede araç var mı?
-                let mut other_lane_clear = true;
-                for (j, other) in self.traffic.iter().enumerate() {
-                    if i == j || other.turn.is_some() {
-                        continue;
-                    }
-                    if other.axis != c.axis
-                        || other.road != c.road
-                        || other.lane_dir != other_lane_dir
-                    {
-                        continue;
-                    }
-                    let d = (other.along() - c.along()) * c.lane_dir;
-                    if d > -12.0 && d < 12.0 {
-                        other_lane_clear = false;
-                        break;
-                    }
-                }
-                if other_lane_clear && lateral_gap > 1.0 {
-                    // Şerit değiştir: yönü ters çevir, yanal konumu ayarla.
-                    c.lane_dir = other_lane_dir;
-                    let (dx, dy) = lane_dir_vec(c.axis, c.lane_dir);
-                    let (rtx, rty) = right_vec(dx, dy);
-                    let center = c.road as f32 * ROAD_PERIOD as f32 + ROAD_AXIS_OFF;
-                    let (lane_x, lane_y) = match c.axis {
-                        LaneAxis::Horizontal => (0.0, center + rty * LANE_OFF),
-                        LaneAxis::Vertical => (center + rtx * LANE_OFF, 0.0),
-                    };
-                    c.x = lane_x;
-                    c.y = lane_y;
-                    c.brake = 0.3;
-                }
-            }
 
             self.traffic[i] = c;
         }
@@ -2248,7 +2212,20 @@ impl CityDriveApp {
                     let lit = is_night
                         && ((hit_x * 13 + hit_y * 7 + probe as i32 * 3 + storey_idx * 11) % 7) == 0;
                     if in_window_band && window_col && window_x {
-                        if lit {
+                        let window_u = if wall_u < 0.42 {
+                            (wall_u - 0.22) / 0.20
+                        } else {
+                            (wall_u - 0.58) / 0.20
+                        };
+                        let window_v = (storey_f - 0.12) / 0.43;
+                        if window_u < 0.07
+                            || window_u > 0.93
+                            || window_v < 0.07
+                            || window_v > 0.93
+                            || absf(window_u - 0.5) < 0.045
+                        {
+                            shade(0x34404B, factor)
+                        } else if lit {
                             lit_color
                         } else {
                             win_color
@@ -2408,11 +2385,13 @@ impl CityDriveApp {
         {
             return shade(EDGE_LINE_COLOR, shade_f);
         }
-        // Şerit işaretleri (kırık beyaz çizgi).
-        if absf(ly - ROAD_AXIS_OFF) < 0.15 && modf(fx, 3.2) < 1.9 {
+        // Yol ortasında iki ince, kesikli sarı çizgi.
+        let lane_mark_y = absf(absf(ly - ROAD_AXIS_OFF) - 0.11) < 0.045;
+        let lane_mark_x = absf(absf(lx - ROAD_AXIS_OFF) - 0.11) < 0.045;
+        if lane_mark_y && modf(fx, 3.2) < 1.9 {
             return shade(LANE_COLOR, shade_f);
         }
-        if absf(lx - ROAD_AXIS_OFF) < 0.15 && modf(fy, 3.2) < 1.9 {
+        if lane_mark_x && modf(fy, 3.2) < 1.9 {
             return shade(LANE_COLOR, shade_f);
         }
         // Kıvırcık (curb): cadde ile kaldırım sınırı.
@@ -2426,7 +2405,7 @@ impl CityDriveApp {
         // Dokusal varyasyon (asfalt greni, kaldirim tas deseni) yalnizca
         // en yakin bantta; orta detayda cizgiler korunur, hash atlanir.
         let roughness = if detail == 2 && kind == T_ROAD {
-            0.94 + (hash4(cx as usize, cy as usize, 53, 17) % 7) as f32 * 0.015
+            0.93 + (hash4(cx as usize, cy as usize, 53, 17) % 9) as f32 * 0.018
         } else {
             1.0
         };
@@ -2555,8 +2534,7 @@ impl CityDriveApp {
             fog_floor: 0.20,
         };
 
-        // Her araç için gövde + kabin + far/stop + 4 tekerlek = en fazla 8 kutu -> 48 yüz.
-        // Uzaklığa göre en yakın 8 aracı tam 3B çiz.
+        // Gövde, kabin, camlar, farlar ve tekerleklerle en yakın trafiği çiz.
         let mut faces = [Face3D {
             depth: 0.0,
             color: 0,
@@ -2565,20 +2543,40 @@ impl CityDriveApp {
                 y: 0.0,
                 depth: 0.0,
             }; 4],
-        }; 384];
+        }; TRAFFIC_FACE_CAPACITY * RENDERED_TRAFFIC];
         let mut face_count = 0usize;
 
-        for car in self.traffic.iter() {
+        let mut nearest_indices = [usize::MAX; RENDERED_TRAFFIC];
+        let mut nearest_distances = [f32::INFINITY; RENDERED_TRAFFIC];
+        for (index, car) in self.traffic.iter().enumerate() {
             let dx = car.x - self.car_x;
             let dy = car.y - self.car_y;
             let dist_sq = dx * dx + dy * dy;
             if dist_sq > MAX_VIEW * MAX_VIEW || dist_sq < 0.25 {
                 continue;
             }
-            if face_count + 48 > faces.len() {
+            let mut insert = 0;
+            while insert < RENDERED_TRAFFIC && dist_sq >= nearest_distances[insert] {
+                insert += 1;
+            }
+            if insert < RENDERED_TRAFFIC {
+                for slot in (insert + 1..RENDERED_TRAFFIC).rev() {
+                    nearest_indices[slot] = nearest_indices[slot - 1];
+                    nearest_distances[slot] = nearest_distances[slot - 1];
+                }
+                nearest_indices[insert] = index;
+                nearest_distances[insert] = dist_sq;
+            }
+        }
+
+        for &car_index in nearest_indices.iter() {
+            if car_index == usize::MAX {
+                continue;
+            }
+            if face_count + TRAFFIC_FACE_CAPACITY > faces.len() {
                 break;
             }
-
+            let car = &self.traffic[car_index];
             let (length, width, height) = car.kind.dims();
             let fwd = (car.dir_x, car.dir_y, 0.0);
             let right = (-car.dir_y, car.dir_x, 0.0);
@@ -2608,6 +2606,8 @@ impl CityDriveApp {
             let cabin_h = height * 0.40;
             let cabin_z = wheel_r * 0.5 + body_h + cabin_h * 0.5;
             let cabin_shift = -length * 0.06;
+            let cabin_x = car.x + fwd.0 * cabin_shift;
+            let cabin_y = car.y + fwd.1 * cabin_shift;
             let glass = 0x243448;
             let roof = shade(car.color, 0.88);
             gfx3d::push_box(
@@ -2615,11 +2615,7 @@ impl CityDriveApp {
                 &mut face_count,
                 &cam,
                 &Box3D {
-                    center: (
-                        car.x + fwd.0 * cabin_shift,
-                        car.y + fwd.1 * cabin_shift,
-                        cabin_z,
-                    ),
+                    center: (cabin_x, cabin_y, cabin_z),
                     half: (length * 0.26, width * 0.41, cabin_h * 0.5),
                     axes,
                     colors: [roof, roof, glass, glass, glass, glass],
@@ -2628,6 +2624,48 @@ impl CityDriveApp {
                 },
                 &shading,
             );
+
+            // Ayrı cam panelleri kabine açı ve yansıma hissi katar.
+            for side in [-1.0f32, 1.0] {
+                gfx3d::push_box(
+                    &mut faces,
+                    &mut face_count,
+                    &cam,
+                    &Box3D {
+                        center: (
+                            cabin_x + right.0 * side * width * 0.40,
+                            cabin_y + right.1 * side * width * 0.40,
+                            cabin_z,
+                        ),
+                        half: (length * 0.12, width * 0.018, cabin_h * 0.22),
+                        axes,
+                        colors: [0x547487; 6],
+                        skip: 0b001111,
+                        emissive: false,
+                    },
+                    &shading,
+                );
+            }
+            for end in [-1.0f32, 1.0] {
+                gfx3d::push_box(
+                    &mut faces,
+                    &mut face_count,
+                    &cam,
+                    &Box3D {
+                        center: (
+                            cabin_x + fwd.0 * end * length * 0.225,
+                            cabin_y + fwd.1 * end * length * 0.225,
+                            cabin_z,
+                        ),
+                        half: (0.025, width * 0.30, cabin_h * 0.22),
+                        axes,
+                        colors: [0x547487; 6],
+                        skip: 0b110011,
+                        emissive: false,
+                    },
+                    &shading,
+                );
+            }
 
             // 4 tekerlek
             let wx = length * 0.31;
@@ -2649,6 +2687,33 @@ impl CityDriveApp {
                         colors: wheel_colors,
                         skip: 0b000010,
                         emissive: false,
+                    },
+                    &shading,
+                );
+            }
+
+            let roof_z = cabin_z + cabin_h * 0.5;
+            let roof_detail = match car.kind {
+                VehicleKind::Taxi => Some((0.18, [0xD9AA24; 6], false)),
+                VehicleKind::Police => Some((
+                    0.20,
+                    [0xF04A4A, 0xF04A4A, 0x2F6FE4, 0x2F6FE4, 0x2F6FE4, 0x2F6FE4],
+                    true,
+                )),
+                _ => None,
+            };
+            if let Some((half_length, colors, emissive)) = roof_detail {
+                gfx3d::push_box(
+                    &mut faces,
+                    &mut face_count,
+                    &cam,
+                    &Box3D {
+                        center: (cabin_x, cabin_y, roof_z + 0.055),
+                        half: (half_length, width * 0.20, 0.055),
+                        axes,
+                        colors,
+                        skip: 0b000010,
+                        emissive,
                     },
                     &shading,
                 );

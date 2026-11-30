@@ -648,7 +648,9 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
     // Oyun bütçesi sabitleri
     const GAME_UPDATE_BUDGET_MS: u64 = 50;
     const GAME_FPS_LIMIT_MS: u64 = 33;
-    const FPS3D_FPS_LIMIT_MS: u64 = 33;
+    const FPS3D_UPDATE_BUDGET_MS: u64 = 16;
+    const FPS3D_FPS_LIMIT_MS: u64 = 16;
+    const CITY_FPS_LIMIT_MS: u64 = 33;
     // Odaklanmamış oyun pencerelerinin kare işaretleme aralığı. Ağır
     // sahne çizimleri (şehir ~100 ms/kare) odaklı uygulamanın thread'ini
     // aç bırakmasın diye arka plandaki oyunlar ~7 Hz ile tazelenir;
@@ -10367,7 +10369,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
         }
 
         // FPS 3D oyun motoru: raycasting, hareket, düşman AI, ses.
-        // FPS limiti (30 FPS = 33ms) uygulanır.
+        // 60 FPS hedefi (16 ms) ve guard koruması uygulanır.
         // Guard koruması: oyun içi hata/panic sistem donutmemesini sağlar,
         // yalnızca bu uygulama kapatılır.
         let fps3d_open = compositor
@@ -10390,7 +10392,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                         .fps_3d_app
                         .as_mut()
                         .unwrap()
-                        .update_with_budget(&mut audio_dev, GAME_UPDATE_BUDGET_MS);
+                        .update_with_budget(&mut audio_dev, FPS3D_UPDATE_BUDGET_MS);
                     let fps3d_elapsed_ms = crate::monotonic_ms().saturating_sub(fps3d_start_ms);
                     last_fps3d_tick_ms = now_ms;
                     if !fps3d_completed {
@@ -10406,7 +10408,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                     if let Some(idx) = fps3d_idx {
                         watchdog::heartbeat(idx, 16);
                     }
-                    if fps3d_elapsed_ms > GAME_UPDATE_BUDGET_MS {
+                    if fps3d_elapsed_ms > FPS3D_UPDATE_BUDGET_MS {
                         // Yavaş oyun asla kapatılmaz; yalnızca kötüleşme
                         // döneminin başında bir kez uyarılır.
                         state.fps3d_budget_strikes = state.fps3d_budget_strikes.saturating_add(1);
@@ -10414,7 +10416,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                             crate::serial_print("[FPS-3D] Uyarı: güncelleme bütçesi aştı (");
                             crate::serial_print_dec(fps3d_elapsed_ms);
                             crate::serial_print(" ms > ");
-                            crate::serial_print_dec(GAME_UPDATE_BUDGET_MS);
+                            crate::serial_print_dec(FPS3D_UPDATE_BUDGET_MS);
                             crate::serial_print(" ms)\n");
                         }
                     } else {
@@ -10457,7 +10459,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
         if city_open && timer_tick_fired {
             let now_ms = crate::monotonic_ms();
             let time_since_last_tick = now_ms.saturating_sub(last_city_tick_ms);
-            if time_since_last_tick >= FPS3D_FPS_LIMIT_MS {
+            if time_since_last_tick >= CITY_FPS_LIMIT_MS {
                 let (city_guard, city_start) =
                     apps::guard::prepare_recoverable(17, apps::guard::NO_WINDOW);
                 if unsafe { apps::guard::begin(city_start) } {

@@ -14,7 +14,9 @@
 
 extern crate alloc;
 
+#[cfg(not(test))]
 use std::fs::File;
+#[cfg(not(test))]
 use std::io::Write;
 
 // ---------------------------------------------------------------------------
@@ -43,6 +45,7 @@ pub mod gui {
         pub const ACCENT_RED: u32 = 0xE05561;
         pub const ACCENT_YELLOW: u32 = 0xE8C547;
         pub const ACCENT_PINK: u32 = 0xE06C9F;
+        pub const ACCENT_BLUE: u32 = 0x4D9BFA;
     }
 
     /// Metin cizimi: host onizlemede yerlesimi gormek icin kaba kutular.
@@ -72,6 +75,28 @@ pub mod gui {
                 fb.draw_rect(gx, y + 1, 4 * scale, 5 * scale, color);
             }
         }
+
+        pub fn draw_string_scaled(
+            fb: &mut crate::drivers::video::Framebuffer,
+            x: usize,
+            y: usize,
+            text: &str,
+            color: u32,
+            scale: usize,
+        ) {
+            let scale = scale.max(1);
+            for (i, ch) in text.chars().enumerate() {
+                if ch != ' ' {
+                    fb.draw_rect(
+                        x + i * 6 * scale,
+                        y + scale,
+                        4 * scale,
+                        5 * scale,
+                        color,
+                    );
+                }
+            }
+        }
     }
 
     /// Turkce/Ingilizce metin secimi: Turkce varsayilan.
@@ -91,10 +116,13 @@ pub mod drivers {
         pub fn hw_cursor_move(_x: u16, _y: u16) {}
         pub unsafe fn hw_accel_bit_blit(
             _src: *const u32,
+            _src_pitch_words: usize,
             _dst: *mut u32,
-            _stride: usize,
-            _x: usize,
-            _y: usize,
+            _dst_pitch_words: usize,
+            _src_x: usize,
+            _src_y: usize,
+            _dst_x: usize,
+            _dst_y: usize,
             _w: usize,
             _h: usize,
         ) {
@@ -111,12 +139,32 @@ pub mod drivers {
         }
     }
 
-    /// Virtio-GPU: host onizlemede pasif.
     pub mod virtio_gpu {
         pub fn is_active() -> bool {
             false
         }
+
         pub fn flush_rect(_x: u32, _y: u32, _w: u32, _h: u32) {}
+
+        pub fn flush_framebuffer() -> bool {
+            false
+        }
+    }
+
+    pub mod keyboard {
+        pub struct KeyboardState {
+            pub shift: bool,
+        }
+
+        impl KeyboardState {
+            pub fn is_held(&self, _scancode: u8) -> bool {
+                false
+            }
+
+            pub fn is_held_extended(&self, _scancode: u8) -> bool {
+                false
+            }
+        }
     }
 
     pub mod audio {
@@ -223,6 +271,7 @@ pub mod fps_game_real;
 // Onizleme
 // ---------------------------------------------------------------------------
 
+#[cfg(not(test))]
 fn write_ppm(path: &str, width: usize, height: usize, pixels: &[u32]) {
     let mut file = File::create(path).expect("ppm acilamadi");
     write!(file, "P6\n{width} {height}\n255\n").expect("ppm yazilamadi");
@@ -238,6 +287,7 @@ fn write_ppm(path: &str, width: usize, height: usize, pixels: &[u32]) {
     }
 }
 
+#[cfg(not(test))]
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let out = args
@@ -263,7 +313,7 @@ fn main() {
         )
     };
 
-    let mut game = crate::apps::fps_game_real::FpsGameApp::new();
+    let mut game = crate::fps_game_real::FpsGameApp::new();
     // Menuye gir, sonra oyuna basla (render Playing durumunu bekler).
     game.set_result_playing_for_test();
     if level > 0 {
@@ -279,4 +329,53 @@ fn main() {
     }
     write_ppm(&out, width, height, &pixels);
     println!("{out} yazildi ({width}x{height})");
+}
+
+#[cfg(test)]
+mod gameplay_tests {
+    #[test]
+    fn absolute_mouse_motion_keeps_the_full_delta() {
+        let mut relative = crate::fps_game_real::FpsGameApp::new();
+        relative.set_result_playing_for_test();
+        relative.handle_mouse_motion(200, 0);
+
+        let mut absolute = crate::fps_game_real::FpsGameApp::new();
+        absolute.set_result_playing_for_test();
+        absolute.update_pointer(100.0, 100.0, 1024, 768);
+        absolute.update_pointer(300.0, 100.0, 1024, 768);
+
+        assert!((relative.dir_x - absolute.dir_x).abs() < 0.001);
+        assert!((relative.dir_y - absolute.dir_y).abs() < 0.001);
+    }
+
+    #[test]
+    fn enemies_wait_at_level_start_and_keep_their_distance() {
+        let mut game = crate::fps_game_real::FpsGameApp::new();
+        game.set_result_playing_for_test();
+        let initial_positions = game.enemy_positions_for_test();
+        let mut audio = crate::drivers::audio::AudioDevice::new();
+
+        for _ in 0..60 {
+            game.update_with_budget(&mut audio, 1000);
+        }
+        assert_eq!(game.enemy_positions_for_test(), initial_positions);
+
+        for _ in 0..230 {
+            game.update_with_budget(&mut audio, 1000);
+        }
+        let positions = game.enemy_positions_for_test();
+        assert_ne!(positions, initial_positions);
+        let nearest = positions
+            .iter()
+            .map(|(x, y)| {
+                let dx = x - game.pos_x;
+                let dy = y - game.pos_y;
+                dx * dx + dy * dy
+            })
+            .fold(f32::INFINITY, f32::min);
+        assert!(
+            nearest >= 1.60 * 1.60,
+            "enemy crossed the player safety distance: {nearest}"
+        );
+    }
 }

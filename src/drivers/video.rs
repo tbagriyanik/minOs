@@ -876,6 +876,38 @@ impl Framebuffer {
         }
     }
 
+    /// 3B sahne çizimi için kırpmasız dikdörtgen dolgusu.
+    ///
+    /// `fill_scene_span` ile aynı sözleşme: kırpma çağırana aittir,
+    /// yalnızca satır/tampon sınırları denetlenir. `scale` katı dikey
+    /// blokları tek seferde yazar; `for dy in 0..scale { fill_scene_span(...) }`
+    /// deseni yerine kullanıldığında arka tampon yazım çağrısı sayısını
+    /// ölçek oranına oranla azaltır.
+    ///
+    /// # Safety
+    /// `[x, x+w)` aralığı ve `[y, y+h)` satırları aktif kırpma bölgesi
+    /// içinde kalmalı; aksi halde `fill_scene_span` ile aynı risk
+    /// geçerlidir.
+    #[inline(always)]
+    pub unsafe fn fill_scene_rect(&mut self, x: usize, y: usize, w: usize, h: usize, color: u32) {
+        if w == 0 || h == 0 || x >= self.width || y >= self.height {
+            return;
+        }
+        let w = w.min(self.width - x);
+        let h = h.min(self.height - y);
+        let c = rgb(color);
+        let stride = self.width;
+        let ptr = core::ptr::addr_of_mut!(BACKBUFFER) as *mut u32;
+        unsafe {
+            let mut off = y * stride + x;
+            for _ in 0..h {
+                let slice = core::slice::from_raw_parts_mut(ptr.add(off), w);
+                slice.fill(c);
+                off += stride;
+            }
+        }
+    }
+
     /// Tek bir sahne pikselini tema çözümlemesi olmadan yazar.
     ///
     /// `put_scene_pixel` ile aynı sözleşme: kırpma çağırana aittir, yalnızca

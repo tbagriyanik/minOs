@@ -38,7 +38,7 @@ pub fn frame_interval_ms(is_interacting: bool, animating: bool, vsync: bool) -> 
 
 /// Uygulama çizimi için kare bütçesi (ms). Normal uygulamalar için
 /// 24 ms sınırlaması yeterlidir; FPS 3D raycasting oyunu için (ID=16)
-/// 32 ms bütçe ve tamamlanmayan karelerde çözünürlük düşürme uygulanır.
+/// 16 ms bütçe ve tamamlanmayan karelerde çözünürlük düşürme uygulanır.
 const RENDER_BUDGET_MS: u64 = 24;
 
 // Ortak yardımcılar `crate::desktop::helpers` ve `crate::boot::cpu` içinde yaşar.
@@ -590,7 +590,7 @@ pub fn render_full_frame(
                 16 => {
                     // FPS çizimi ana döngüyü uzun süre bloke etmemeli; yarım
                     // kalan karede oyun çözünürlüğü otomatik olarak düşürür.
-                    const FPS3D_RENDER_BUDGET_MS: u64 = 24;
+                    const FPS3D_RENDER_BUDGET_MS: u64 = 16;
                     if let Some(fps3d) = fps_3d.as_mut() {
                         let render_completed = fps3d.render_content_with_budget(
                             fb,
@@ -632,7 +632,7 @@ pub fn render_full_frame(
             // render bütçeleri vardır; genel 24 ms eşiği onlarda yanlış
             // pozitif üretirdi. Eşik uygulamanın fiilen verilen bütçesi.
             let app_budget_ms = match app_id {
-                16 => 24,
+                16 => 16,
                 17 => 95,
                 _ => RENDER_BUDGET_MS,
             };

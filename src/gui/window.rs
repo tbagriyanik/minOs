@@ -525,7 +525,7 @@ pub const MENU_ITEM_STEP: usize = 20;
 pub const MENU_GROUPS: [(&str, usize, usize); 5] = [
     ("Sistem", 0, 7),
     ("Üretkenlik", 7, 3),
-    ("Medya", 10, 8),
+    ("Medya", 10, 7),
     ("Kurulu", 18, 9),
     ("Güç", 27, 2),
 ];

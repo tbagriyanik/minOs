@@ -1,5 +1,5 @@
 # Yerleşik 17 Uygulama + Başlat Menüsü
-minOs, tam teşekküllü bir masaüstü deneyimi sunan **17 adet kayıtlı yerleşik uygulama** (app ID 0–16) ve pencere yöneticisi içerir. Aşağıdaki tabloda ayrıca masaüstü kabuğunun parçası olan **Başlat Menüsü** de listelenir; bu nedenle tablo 18 satır içerir.
+minOs, tam teşekküllü bir masaüstü deneyimi sunan **17 adet kayıtlı yerleşik uygulama** (app ID 0–15 ve 17) ve pencere yöneticisi içerir. Aşağıdaki tabloda ayrıca masaüstü kabuğunun parçası olan **Başlat Menüsü** de listelenir; bu nedenle tablo 18 satır içerir.
 
 > **Tembel yükleme (v2.6.0+):** Kabuk uygulamaları (Dosya Yöneticisi, Sistem Ayarları, Web Tarayıcısı, Müzik Çalar, Görev Yöneticisi) her zaman bellekte kalır. Diğer uygulamalar ilk açılışta `AppInstances::load` ile yüklenir ve son penceresi kapanınca bellekten düşürülür — boşta duran uygulamalar RAM kaplamaz. `[APP-MEM]` seri raporu yalnızca yüklü örnekleri listeler.
 
@@ -87,7 +87,5 @@ minOs, tarayıcı `<script>` blokları için kullanılan minimal bir istemci tar
 | **⌨️ Komut İstemi (MinShell)** | UNIX/DOS benzeri etkileşimli kabuk: dosya/klasör yönetimi, bellek durumu, ağ teşhisi, `curl` ile HTTP indirme, `format` ile disk biçimlendirme (FAT32/ext4/exFAT/ext2), `pkg`, `exec`, Tab tamamlama ve komut geçmişi. |
 | **💽 Tek Tıkla Kur (Kurulum Sihirbazı)** | Adımlı kurulum penceresi: **1)** hedef disk seçimi (ATA sabit disk / QCOW2), **2)** `Biçimlendir (FAT32)` butonu ile diski biçimlendirme ve **3)** `Tek Tıkla Kur` ile kalıcı kurulum. Kurulum; `MINOS.SYS` işaret dosyasını, `BENIOKU.TXT`, mevcut `settings.cfg` ayarlarını ve VFS ağacının tamamını (`VFS.DAT` anlık görüntüsü) diske yazar. `Biçimlendir` ve `Tek Tıkla Kur` adımları **onay diyaloğu** ile onaylatılır. |
 | **🧊 3D Gösterici** | Küp, silindir, küre ve piramit mesh'lerini dolgulu gölgelendirme veya tel kafes modunda gösterir; sürükleyerek döndürme, yakınlaştırma, otomatik döndürme ve `.3d` dosyalarından şekil/metin yükleme. Arka-yüz eleme ve uzaktan-yakına ressam sıralaması ile doğru katı cisim görünümü. |
-| **🎮 FPS Oyunu** | Raycasting tabanlı 3D motor; fare ile bakış, WASD hareket, gölgelendirme, düşman hedefleri, radar ve ses efektleri. |
-| **🎯 FPS 3D Oyun** | Gerçek performans ölçümlü FPS uygulaması (app ID 16): tamamlanan karelerden `fps`/`min_fps`/`frame_ms`/`interval_ms` metrikleri (`[FPS3D-METRICS]`), HUD'da canlı ve minimum FPS, bütçe aşımında kısmi karenin geri yüklenmesi. `test_qemu.ps1 -FpsStressTest` ile 10/30/60 dk stres testi. |
 
 > **Not:** `src/apps/` altındaki **Kontrol Paneli** (`controlpanel.rs`) kod tabanında mevcuttur; ayarlar ve kişiselleştirme işlevleri **Sistem Ayarları** (`settings.rs`) üzerinden yürütülmektedir.

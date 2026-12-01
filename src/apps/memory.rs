@@ -98,8 +98,7 @@ pub fn app_name(app_id: usize) -> &'static str {
         12 => "3D Gösterici",
         13 => "Paket Yöneticisi",
         14 => "Kontrol Paneli",
-        15 => "Oyunlar (FPS)",
-        16 => "FPS 3D",
+        15 => "Oyunlar",
         17 => "Şehir Sürüşü",
         _ => "Bilinmeyen",
     }

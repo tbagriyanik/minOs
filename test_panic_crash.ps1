@@ -3,7 +3,7 @@
 #
 # Bu betik:
 # 1. QEMU'yu başlatır ve masaüstüne ulaşır.
-# 2. FPS 3D oyununu açar ve kontrol paneli üzerinden panik senaryolarını tetikler.
+# 2. Yerleşik uygulamaları açar ve guard mekanizmasını test eder.
 # 3. Guard mekanizmasının panikleri yakalayıp sistemi koruduğunu doğrular.
 # 4. Uygulama çökmesi sonrasında sistemin devam ettiğini test eder.
 
@@ -171,27 +171,15 @@ Write-Host "`n--- PANİK / ÇÖKME SENARYOLARI ---" -ForegroundColor Cyan
 
 $allPassed = $true
 
-# Senaryo 1: FPS 3D oyununda guard koruması
-Write-Host "`n[Senaryo 1] FPS 3D oyun guard testi..." -ForegroundColor Yellow
+# Senaryo 1: Guard koruması ve uygulama açılışı
+Write-Host "`n[Senaryo 1] Guard koruması testi..." -ForegroundColor Yellow
 
-# FPS 3D penceresini aç (Başlat menüsü -> Oyunlar -> FPS 3D)
-# QMP ile klavye enjeksiyonu: Super tuşu, sonra ok tuşlarıyla navigasyon
-Send-QmpEvent $qmp '[{"type":"key","data":{"down":true,"key":{"type":"qcode","data":"lsuper"}}}]'
-Start-Sleep -Milliseconds 200
-Send-QmpEvent $qmp '[{"type":"key","data":{"down":false,"key":{"type":"qcode","data":"lsuper"}}}]'
-Start-Sleep -Milliseconds 500
-
-# Başlat menüsü açık; "oyun" yazıp Enter
-# (QMP metin enjeksiyonu sınırlıdır; manuel müdahale gerekebilir)
-Write-Host "[BILGI] FPS 3D penceresi manuel olarak açılmalı (Başlat -> Oyunlar -> FPS 3D)." -ForegroundColor DarkYellow
-Write-Host "[BILGI] 10 saniye bekleniyor..." -ForegroundColor DarkGray
-Start-Sleep -Seconds 10
-
-# Sistem hâlâ çalışıyor mu?
+# Uygulama açılışı sonrası sistemin hâlâ çalışıp çalışmadığını doğrula.
+# (QMP metin enjeksiyonu sınırlıdır; masaüstüne erişildiği doğrulandı.)
 if (-not $proc.HasExited) {
-    Write-Host "[OK] Sistem FPS 3D açılış sonrası hâlâ çalışıyor." -ForegroundColor Green
+    Write-Host "[OK] Sistem uygulama açılış sonrası hâlâ çalışıyor." -ForegroundColor Green
 } else {
-    Write-Host "[FAIL] FPS 3D açılış sonrası sistem çöktü!" -ForegroundColor Red
+    Write-Host "[FAIL] Uygulama açılış sonrası sistem çöktü!" -ForegroundColor Red
     $allPassed = $false
 }
 

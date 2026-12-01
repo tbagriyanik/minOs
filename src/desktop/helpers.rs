@@ -22,7 +22,6 @@ pub fn app_process_name(app_id: usize) -> &'static str {
         13 => "paket_yoneticisi",
         14 => "kontrol_paneli",
         15 => "oyunlar",
-        16 => "fps_3d_oyun",
         17 => "sehir_surusu",
         _ => "uygulama",
     }
@@ -101,9 +100,6 @@ pub fn open_app(
         // Klavye kısayolları toast bildirimi göster
         show_app_shortcuts_toast(compositor, app_id);
 
-        if app_id == 16 {
-            crate::boot::console::serial_print("[FPS3D] Uygulama açıldı / Application opened\n");
-        }
         if app_id == 17 {
             crate::boot::console::serial_print("[CITY] Uygulama açıldı / Application opened\n");
         }
@@ -389,7 +385,6 @@ pub fn terminate_app(
             13 => apps.unload(13),
             14 => apps::controlpanel::reset(),
             15 => apps.unload(15),
-            16 => apps.unload(16),
             17 => {
                 apps.unload(17);
                 // Motor sesi kalsin diye PC speaker susturulur.

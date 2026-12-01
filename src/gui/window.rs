@@ -573,7 +573,6 @@ impl MinGuiCompositor {
             13 => 5, // Package Manager -> Package/Box
             14 => 4, // Control Panel -> Gear
             15 => 2, // Games -> Game board
-            16 => 2, // FPS 3D Game -> Game board
             17 => 2, // City Drive -> Game board
             _ => 0,
         }
@@ -606,7 +605,6 @@ impl MinGuiCompositor {
                 13 => "Package Manager",
                 14 => "Control Panel",
                 15 => "Games",
-                16 => "FPS 3D Game",
                 17 => "City Drive",
                 _ => "Window",
             }
@@ -628,7 +626,6 @@ impl MinGuiCompositor {
                 13 => "Paket Yöneticisi",
                 14 => "Kontrol Paneli",
                 15 => "Oyunlar",
-                16 => "FPS 3D Oyun",
                 17 => "Şehir Sürüşü",
                 _ => "Pencere",
             }
@@ -662,7 +659,6 @@ impl MinGuiCompositor {
                 13 => "Packages",
                 14 => "Control",
                 15 => "Game",
-                16 => "FPS3D",
                 _ => "Win",
             }
         } else {
@@ -683,7 +679,6 @@ impl MinGuiCompositor {
                 13 => "Paketler",
                 14 => "Kontrol",
                 15 => "Oyun",
-                16 => "FPS3D",
                 _ => "Pencere",
             }
         }

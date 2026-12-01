@@ -5,7 +5,6 @@ Uygulama kataloğu, sistem yetenekleri ve proje yol haritası.
 ## Güncel sürüm: v2.8.0
 
 - Donmuş uygulamalar APIC zamanlayıcı kesmesinde izlenir; uygulamanın kapatılması ana döngüye bırakılır.
-- FPS 3D Oyunu gerçek FPS/kare süresi ölçümleri, yenilenmiş başlangıç/sonuç paneli, can-cephane HUD'ı ve sağlık/zırh/cephane toplayıcıları sunar; son bölüm zaferi ve can bitişi durumları sonuç ekranında puanla gösterilir. QEMU stres testi `test_qemu.ps1 -FpsStressTest` ile başlatılabilir.
 - Oyunlar uygulamasında dama, Mayın Tarlası ve satranca ek olarak gölgeli 3D toplar, nişan çizgisi, güç çubuğu ve basit AI içeren 8-top bilardo bulunur.
 - Şehir Sürüş haritası 72×72 hücreye genişletildi; geri kamera, sürüş kontrolleri ve derinlik testli ağaç render'ı eklendi.
 - Tarayıcı temel fare/dokunma DOM olaylarını, olay verisini ve olay dinleyicilerini kaldırmayı destekler.
@@ -15,7 +14,7 @@ Uygulama kataloğu, sistem yetenekleri ve proje yol haritası.
 - Ayarlar'da üç yeni ek masaüstü görseli bulunur (`desktop1.png`–`desktop3.png`).
 - Çekirdek KASLR ile her açılışta rastgele adreslenir; `SYS_SECCOMP` syscall filtreleme ve ELF yükleyici güvenlik sertleştirmesi eklendi. `test_stress_24h.ps1` ile yapılandırılabilir süreli QEMU soak/panik testi çalıştırılabilir.
 - **QEMU varsayılan çalıştırmasında klavye ve fare artık çalışıyor:** `run.ps1` varsayılan olarak `qemu-xhci + usb-kbd + usb-tablet` (USB HID) aygıtlarını bağlar; `usb-tablet` mutlak koordinatlıdır ve QEMU fare konumunu doğrudan host imleciyle senkronize eder, böylece QEMU'da fare takılmadan pürüzsüz hareket eder. QEMU 11'in varsayılan `pc` makinesinde i8042 denetleyicisi olduğu ancak bir PS/2 klavye/fare aygıtı bağlanmadığı için önceki sürümlerde masaüstü giriş olayları gelmemişti. 
-- **3D nesneler:** FPS Oyunu'nda düşmanlar ve Şehir Sürüş oyununda trafik araçları ve toplanabilir ödüller artık düz billboard yerine ön/üst/yan yüzeyleriyle 3D kutu olarak render edilir; derinlik ve z-buffer testi ile duvarların arkasından sızdırılmazlar.
+- **3D nesneler:** Şehir Sürüş oyununda trafik araçları ve toplanabilir ödüller artık düz billboard yerine ön/üst/yan yüzeyleriyle 3D kutu olarak render edilir; derinlik ve z-buffer testi ile duvarların arkasından sızdırılmazlar.
 - **Çizim Tahtası UI/UX:** İki şeritli ölçeklenebilir araç çubuğu, hover/basma animasyonlu düğmeler, renk seçici, fırça ucu önizlemesi, enterpolasyonla kesintisiz çizim/silme, sağ tuşla sürükleyerek silme ve Ctrl+N/O/S kısayolları.
 - **Tembel uygulama yükleme:** Kabuk uygulamaları (Dosya Yöneticisi, Ayarlar, Tarayıcı, Müzik, Görev Yöneticisi) her zaman yüklüdür; diğer uygulamalar ilk açılışta belleğe yüklenir (`AppInstances::load`) ve son pencere kapanınca düşürülür — kapalı uygulamalar RAM kaplamaz.
 
@@ -44,7 +43,6 @@ minOs, tam teşekküllü bir masaüstü deneyimi sunan **17 adet kayıtlı yerle
 | **💽 Tek Tıkla Kur (Kurulum Sihirbazı)** | Adımlı kurulum penceresi: **1)** hedef disk seçimi (ATA sabit disk / QCOW2), **2)** `Biçimlendir (FAT32)` butonu ile diski biçimlendirme ve **3)** `Tek Tıkla Kur` ile kalıcı kurulum. Kurulum; `MINOS.SYS` işaret dosyasını, `BENIOKU.TXT`, mevcut `settings.cfg` ayarlarını ve VFS ağacının tamamını (`VFS.DAT` anlık görüntüsü) diske yazar. Disk değiştirildiğinde biçimlendirme/kurulum durumu sıfırlanır; TR/EN dilleri ve ilerleme çubuğu desteklenir. Tab ile kontroller arasında gezinilir, Enter ile etkinleştirilir ve onay pencereleri Esc ile kapatılabilir. |
 | **🧊 3D Gösterici** | Küp, silindir, küre ve piramit mesh'lerini dolgulu gölgelendirme veya tel kafes modunda gösterir; sürükleyerek döndürme, yakınlaştırma, otomatik döndürme ve `.3d` dosyalarından şekil/metin yükleme. Arka-yüz eleme ve uzaktan-yakına ressam sıralaması ile doğru katı cisim görünümü. |
 | **🎲 Oyunlar** | Tek pencerede dama, Mayın Tarlası, satranç ve 8-top bilardo. Bilardoda gölgeli 3D toplar, nişan çizgisi, güç çubuğu ve basit AI bulunur. |
-| **🎯 FPS 3D Oyun** | Raycasting tabanlı FPS: fareyle bakış, WASD hareket, düşmanlar, radar, can/mermi HUD'ı ve sağlık/zırh/cephane toplayıcıları. Son bölüm zaferi ve can bitişi sonuç ekranında puan ve yeniden başlatma sunar. Tamamlanan karelerden `fps`/`min_fps`/`frame_ms`/`interval_ms` ölçümleri (`[FPS3D-METRICS]`) ve bütçe aşımında kısmi karenin geri yüklenmesi; `test_qemu.ps1 -FpsStressTest` ile 10/30/60 dk stres testi. |
 
 > **Not:** `src/apps/` altındaki **Kontrol Paneli** (`controlpanel.rs`) kod tabanında mevcuttur; ayarlar ve kişiselleştirme işlevleri **Sistem Ayarları** (`settings.rs`) üzerinden yürütülmektedir.
 

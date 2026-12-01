@@ -121,7 +121,6 @@ const COMPLETION_APPS: &[&str] = &[
     "3d",
     "pkgmgr",
     "games",
-    "fps3d",
     "city",
 ];
 
@@ -143,7 +142,6 @@ fn app_index(name: &str) -> Option<usize> {
         "pkgmgr" | "packagemgr" | "packages" | "paket" => Some(13),
         "panel" | "controlpanel" | "control" | "kontrol" => Some(14),
         "games" | "game" | "oyun" | "oyunlar" | "dama" | "checkers" | "solitaire" => Some(15),
-        "fps3d" | "fps" | "fps3doyun" => Some(16),
         "city" | "sehir" | "surus" | "sehirsurusu" | "driving" => Some(17),
         _ => None,
     }

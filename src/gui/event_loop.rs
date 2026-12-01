@@ -75,7 +75,6 @@ fn publish_runtime_app_memory(
     viewer3d_app: &Option<apps::viewer3d::Viewer3DApp>,
     pkgmgr_app: &Option<apps::pkgmgr::PackageManagerApp>,
     fps_game_app: &Option<apps::game::GameApp>,
-    fps_3d_app: &Option<apps::fps_game::FpsGameApp>,
     city_drive_app: &Option<apps::city_drive::CityDriveApp>,
 ) {
     // 0: Dosya Yöneticisi (masaüstü görünümü aynı kimliğe dahil).
@@ -185,11 +184,6 @@ fn publish_runtime_app_memory(
             .as_ref()
             .map(core::mem::size_of_val)
             .unwrap_or(0),
-        0,
-    );
-    publish_app_memory(
-        16,
-        fps_3d_app.as_ref().map(core::mem::size_of_val).unwrap_or(0),
         0,
     );
     publish_app_memory(
@@ -610,7 +604,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
             &mut apps.viewer3d_app,
             &mut apps.pkgmgr_app,
             &mut apps.fps_game_app,
-            &mut apps.fps_3d_app,
             &mut apps.city_drive_app,
             &state.now,
             mouse,
@@ -648,8 +641,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
     // Oyun bütçesi sabitleri
     const GAME_UPDATE_BUDGET_MS: u64 = 50;
     const GAME_FPS_LIMIT_MS: u64 = 33;
-    const FPS3D_UPDATE_BUDGET_MS: u64 = 16;
-    const FPS3D_FPS_LIMIT_MS: u64 = 16;
     const CITY_FPS_LIMIT_MS: u64 = 33;
     // Odaklanmamış oyun pencerelerinin kare işaretleme aralığı. Ağır
     // sahne çizimleri (şehir ~100 ms/kare) odaklı uygulamanın thread'ini
@@ -658,9 +649,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
     const BACKGROUND_GAME_REPAINT_MS: u64 = 150;
     // Oyun tick zamanları (döngü içinde kullanılır)
     let mut last_game_tick_ms: u64 = monotonic_ms();
-    let mut last_fps3d_tick_ms: u64 = monotonic_ms();
     let mut last_city_tick_ms: u64 = monotonic_ms();
-    let mut last_fps3d_repaint_ms: u64 = monotonic_ms();
     let mut last_city_repaint_ms: u64 = monotonic_ms();
 
     // 7. Ana Masaustu Etkilesim ve Olay Dongusu
@@ -717,16 +706,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
         serial_print("[BOOT] perftest=1: performans testi baslatildi.\n");
     }
 
-    // `fps3d` komut satırı simgesi: FPS 3D oyunu otomatik açılır.
-    // Performans senaryosu ve hata ayıklama için kullanılır.
-    if crate::boot::limine::limine_boot_cmdline()
-        .map(|c| crate::boot::limine::cmdline_has_token(c, "fps3d"))
-        .unwrap_or(false)
-    {
-        open_app(&mut compositor, &mut apps, &fs_mgr.vfs, 16);
-        serial_print("[BOOT] fps3d=1: FPS 3D oyunu otomatik acildi.\n");
-    }
-
     // `city` komut satırı simgesi: şehir sürüşü otomatik açılır.
     if crate::boot::limine::limine_boot_cmdline()
         .map(|c| crate::boot::limine::cmdline_has_token(c, "city"))
@@ -762,7 +741,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
         &apps.viewer3d_app,
         &apps.pkgmgr_app,
         &apps.fps_game_app,
-        &apps.fps_3d_app,
         &apps.city_drive_app,
     );
 
@@ -878,7 +856,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                 &apps.viewer3d_app,
                 &apps.pkgmgr_app,
                 &apps.fps_game_app,
-                &apps.fps_3d_app,
                 &apps.city_drive_app,
             );
         }
@@ -5823,31 +5800,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                                 }
                             }
 
-                            16 => {
-                                // FPS 3D oyun: fare ile bakış, WASD hareket, ateş.
-                                // Buton durumunu her değişimde aktar; oyun kendi
-                                // fizik karesinde basılı ateşi sürdürür.
-                                apps.fps_3d_app
-                                    .as_mut()
-                                    .unwrap()
-                                    .set_mouse_button(mouse.left_button);
-                                if mouse.left_button != state.last_buttons.0 {
-                                    let changed = apps
-                                        .fps_3d_app
-                                        .as_mut()
-                                        .unwrap()
-                                        .handle_mouse_click(&mut audio_dev);
-                                    if changed {
-                                        state.force_render = true;
-                                    }
-                                }
-                                // Sag tik: "kullan" (kapi ac, gizli duvar it).
-                                if mouse.right_button != state.last_buttons.1 {
-                                    apps.fps_3d_app.as_mut().unwrap().handle_use(&mut audio_dev);
-                                    state.force_render = true;
-                                }
-                            }
-
                             _ => {}
                         }
 
@@ -6175,12 +6127,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                             .unwrap()
                             .handle_key_action(drivers::keyboard::KeyAction::ArrowUp);
                         state.force_render = true;
-                    } else if app_is_focused(&compositor, 16) {
-                        apps.fps_3d_app
-                            .as_mut()
-                            .unwrap()
-                            .handle_arrow_up_down(true, false);
-                        state.force_render = true;
                     } else {
                         let np_focused = app_is_focused(&compositor, 2);
 
@@ -6353,12 +6299,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                             .as_mut()
                             .unwrap()
                             .handle_key_action(drivers::keyboard::KeyAction::ArrowDown);
-                        state.force_render = true;
-                    } else if app_is_focused(&compositor, 16) {
-                        apps.fps_3d_app
-                            .as_mut()
-                            .unwrap()
-                            .handle_arrow_up_down(false, true);
                         state.force_render = true;
                     } else {
                         let np_focused = app_is_focused(&compositor, 2);
@@ -6580,9 +6520,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                             .unwrap()
                             .handle_key_action(drivers::keyboard::KeyAction::ArrowLeft);
                         state.force_render = true;
-                    } else if app_is_focused(&compositor, 16) {
-                        apps.fps_3d_app.as_mut().unwrap().handle_arrow(true, false);
-                        state.force_render = true;
                     }
                 }
 
@@ -6736,9 +6673,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                             .as_mut()
                             .unwrap()
                             .handle_key_action(drivers::keyboard::KeyAction::ArrowRight);
-                        state.force_render = true;
-                    } else if app_is_focused(&compositor, 16) {
-                        apps.fps_3d_app.as_mut().unwrap().handle_arrow(false, true);
                         state.force_render = true;
                     } else if app_is_focused(&compositor, 7) && !apps.taskmgr_app.launch_menu_open {
                         apps.taskmgr_app.active_tab = 1;
@@ -8148,14 +8082,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
         let scroll_val = mouse.take_scroll_delta();
 
         if scroll_val != 0 {
-            // FPS 3D oyun: tekerlek silah degistirir (Kurt tarzi).
-            if app_is_focused(&compositor, 16) {
-                if let Some(game) = apps.fps_3d_app.as_mut() {
-                    game.cycle_weapon(if scroll_val > 0 { -1 } else { 1 });
-                    state.force_render = true;
-                }
-            }
-
             // Oyunlar (Bilardo): tekerlek vuruş gücünü ayarlar.
             if app_is_focused(&compositor, 15) {
                 if let Some(game) = apps.fps_game_app.as_mut() {
@@ -9896,18 +9822,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                     state.force_render = true;
                 }
 
-                let fps3d_focused = app_is_focused(&compositor, 16);
-
-                if fps3d_focused
-                    && apps
-                        .fps_3d_app
-                        .as_mut()
-                        .unwrap()
-                        .handle_key(ch, &mut audio_dev)
-                {
-                    state.force_render = true;
-                }
-
                 // Şehir sürüşü: gaz/fren/direksiyon tuşları ve menü komutları.
                 let city_focused = app_is_focused(&compositor, 17);
 
@@ -9935,22 +9849,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
         }
 
         let mouse_moved = mouse.x != state.last_mouse_x || mouse.y != state.last_mouse_y;
-
-        // FPS 3D oyun oynanırken (pencere odaklı ve Playing durumunda) fare
-        // imlecini gizle; Esc ile menüye dönüldüğünde veya pencere (Alt+F4)
-        // kapatıldığında otomatik geri göster. Durum değişiminde yeniden çizim
-        // tetiklenir ki gizle/göster hemen ekrana yansısın.
-        let fps3d_playing = app_is_focused(&compositor, 16)
-            && apps
-                .fps_3d_app
-                .as_ref()
-                .map(|a| a.is_playing())
-                .unwrap_or(false);
-        let was_cursor_hidden = crate::gui::screens::is_cursor_hidden();
-        crate::gui::screens::set_cursor_hidden(fps3d_playing);
-        if was_cursor_hidden != fps3d_playing {
-            state.force_render = true;
-        }
 
         if mouse_moved && compositor.is_start_menu_open {
             let (_, menu_y, _, _) = gui::MinGuiCompositor::start_menu_rect(tb_y);
@@ -10130,30 +10028,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
             }
         }
 
-        // FPS 3D oyun fare bakışı (sadece pencere odaklıyken).
-        //
-        // Göreli fare hareketi birikimli olarak uygulanır; mutlak işaretçide
-        // ise oyun konum farkını kendisi hesaplar (`update_pointer`).
-        if app_is_focused(&compositor, 16) {
-            let game = apps.fps_3d_app.as_mut().unwrap();
-            if mouse.has_relative_motion() {
-                let (dx, dy) = mouse.take_look_delta();
-                game.handle_mouse_motion(dx, dy);
-            } else {
-                game.update_pointer(mouse.x as f32, mouse.y as f32, width, height);
-            }
-        } else {
-            let _ = mouse.take_look_delta();
-        }
-
-        // FPS silahı için butonun seviye bilgisini her turda tazele. Mouse
-        // olayları pencere sınırında/odak değişiminde atlanabilse bile bırakma
-        // güvenilir biçimde işlenir ve otomatik ateş takılı kalmaz.
-        if app_is_focused(&compositor, 16) {
-            if let Some(game) = apps.fps_3d_app.as_mut() {
-                game.set_mouse_button(mouse.left_button);
-            }
-        }
+        let _ = mouse.take_look_delta();
         // Delta hesaplandıktan sonra referans konumunu güncelle. Önceki sıra
         // odaklı pencerede delta'yı her zaman sıfırlıyordu; ayrıca odak dışı
         // hareketin sonraki FPS karesine taşınmasını engeller.
@@ -10212,15 +10087,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                 .unwrap_or(false)
             || viewer3d_animating;
 
-        // FPS 3D oyunu açıkken ana döngü 60 Hz'e çıkar; oyunun kendi
-        // güncelleme kapısı da buna göre ayarlanır. Şehir sürüşü de aynı
-        // 16 ms'lik tavanı kullandığı için kendi pencere döngüsü de 60 Hz
-        // çalışabilir.
-        let fps3d_running = compositor
-            .windows
-            .iter()
-            .flatten()
-            .any(|w| w.app_id == 16 && w.is_open && !w.is_minimized);
         let city_running = compositor
             .windows
             .iter()
@@ -10228,7 +10094,7 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
             .any(|w| w.app_id == 17 && w.is_open && !w.is_minimized);
 
         let frame_interval_ms = crate::gui::frame::frame_interval_ms(
-            is_interacting || viewer3d_animating || fps3d_running || city_running,
+            is_interacting || viewer3d_animating || city_running,
             media_animating,
             crate::gui::frame::vsync_enabled(),
         );
@@ -10366,91 +10232,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
                 }
             }
             state.cp_last_cycles = now_cycles;
-        }
-
-        // FPS 3D oyun motoru: raycasting, hareket, düşman AI, ses.
-        // 60 FPS hedefi (16 ms) ve guard koruması uygulanır.
-        // Guard koruması: oyun içi hata/panic sistem donutmemesini sağlar,
-        // yalnızca bu uygulama kapatılır.
-        let fps3d_open = compositor
-            .windows
-            .iter()
-            .flatten()
-            .any(|w| w.app_id == 16 && w.is_open && !w.is_minimized);
-        if fps3d_open && timer_tick_fired {
-            let now_ms = crate::monotonic_ms();
-            let time_since_last_tick = now_ms.saturating_sub(last_fps3d_tick_ms);
-            if time_since_last_tick >= FPS3D_FPS_LIMIT_MS {
-                let (fps3d_guard, fps3d_start) =
-                    apps::guard::prepare_recoverable(16, apps::guard::NO_WINDOW);
-                if unsafe { apps::guard::begin(fps3d_start) } {
-                    let fps3d_start_ms = crate::monotonic_ms();
-                    if app_is_focused(&compositor, 16) {
-                        apps.fps_3d_app.as_mut().unwrap().sync_held_keys(keyboard);
-                    }
-                    let fps3d_completed = apps
-                        .fps_3d_app
-                        .as_mut()
-                        .unwrap()
-                        .update_with_budget(&mut audio_dev, FPS3D_UPDATE_BUDGET_MS);
-                    let fps3d_elapsed_ms = crate::monotonic_ms().saturating_sub(fps3d_start_ms);
-                    last_fps3d_tick_ms = now_ms;
-                    if !fps3d_completed {
-                        crate::serial_print(
-                            "[FPS-3D] Uyarı: güncelleme bütçesi aştı, kare atlandı\n",
-                        );
-                    }
-                    // Update activity timestamp for watchdog
-                    let fps3d_idx = compositor
-                        .windows
-                        .iter()
-                        .position(|w| w.is_some_and(|w| w.app_id == 16));
-                    if let Some(idx) = fps3d_idx {
-                        watchdog::heartbeat(idx, 16);
-                    }
-                    if fps3d_elapsed_ms > FPS3D_UPDATE_BUDGET_MS {
-                        // Yavaş oyun asla kapatılmaz; yalnızca kötüleşme
-                        // döneminin başında bir kez uyarılır.
-                        state.fps3d_budget_strikes = state.fps3d_budget_strikes.saturating_add(1);
-                        if state.fps3d_budget_strikes == 1 {
-                            crate::serial_print("[FPS-3D] Uyarı: güncelleme bütçesi aştı (");
-                            crate::serial_print_dec(fps3d_elapsed_ms);
-                            crate::serial_print(" ms > ");
-                            crate::serial_print_dec(FPS3D_UPDATE_BUDGET_MS);
-                            crate::serial_print(" ms)\n");
-                        }
-                    } else {
-                        state.fps3d_budget_strikes = 0;
-                    }
-                } else {
-                    // Guard recovery: oyun içinde hata oluştu, uygulama kapatılacak
-                    crate::serial_print("[FPS-3D] Guard recovery: oyun hata verdi, kapatılıyor\n");
-                    if let Some(idx) = compositor
-                        .windows
-                        .iter()
-                        .position(|w| w.is_some_and(|w| w.app_id == 16))
-                    {
-                        if let Some(fault) = apps::guard::take_pending() {
-                            crate::serial_print("[FPS-3D] Hata türü: ");
-                            crate::serial_print(fault.kind.as_str());
-                            crate::serial_print("\n");
-                        }
-                        terminate_app(idx, &mut compositor, &mut apps);
-                    }
-                }
-                drop(fps3d_guard);
-            }
-            // Tam ekran yerine yalnızca oyun penceresi bölgesi kirli
-            // işaretlenir; kirli-dikdörtgen çizimi masaüstünü atlar.
-            // Pencere odaklı değilse (örn. şehir sürüşü ön plandayken)
-            // ağır sahne çizimi seyreltilir.
-            let repaint_now = crate::monotonic_ms();
-            if app_is_focused(&compositor, 16)
-                || repaint_now.wrapping_sub(last_fps3d_repaint_ms) >= BACKGROUND_GAME_REPAINT_MS
-            {
-                track_app_window_dirty(&mut compositor, 16);
-                last_fps3d_repaint_ms = repaint_now;
-            }
         }
 
         // Şehir sürüşü: araç fiziği, trafik hareketi ve motor sesi.
@@ -10594,21 +10375,6 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
             state.game_sound_until_ms = 0;
         }
 
-        // FPS 3D oyun ses efektleri. Ses tek başına piksel değiştirmez;
-        // force_render ile tam ekran flush'a düşürmek yerine oyun
-        // penceresinin zaten kirli işaretli bölgesel yenilemesi yeterlidir.
-        // Aksi halde sürekli ses olayları (ateş/adım/saldırı) tam ekran
-        // kopyalarını arka arkaya tetikleyip masaüstünü kilitler.
-        if fps3d_open {
-            if let Some((freq, _duration)) = apps::fps_game::FpsGameApp::sound_tone(
-                apps.fps_3d_app.as_mut().unwrap().take_sound(),
-            ) {
-                if !audio_dev.is_muted && audio_dev.volume_left > 0 && freq > 0 {
-                    audio_dev.set_pc_speaker_tone(freq);
-                }
-            }
-        }
-
         // Video kare sayaci gercek zamana bagli (~30 FPS) ve yalnizca oynatirken ilerler.
         let videoplayer_open = compositor
             .windows
@@ -10744,44 +10510,59 @@ pub fn run_desktop(display: boot::start::BootDisplay) -> ! {
             state.last_music_progress_ms = monotonic_ms();
         }
 
-        event_render::render_frame(
-            &mut state,
-            &mut fb,
-            &mut compositor,
-            &mut apps.filemanager_app,
-            &mut apps.desktop_files,
-            &mut apps.settings_app,
-            &mut apps.notepad_app,
-            &mut apps.browser_app,
-            &mut apps.imageviewer_app,
-            &mut apps.musicplayer_app,
-            &mut apps.videoplayer_app,
-            &mut apps.taskmgr_app,
-            &mut apps.calculator_app,
-            &mut apps.paint_apps,
-            &mut apps.terminal_app,
-            &mut apps.installer_app,
-            &mut apps.viewer3d_app,
-            &mut apps.pkgmgr_app,
-            &mut apps.fps_game_app,
-            &mut apps.fps_3d_app,
-            &mut apps.city_drive_app,
-            &now,
-            mouse,
-            keyboard,
-            memory_mgr,
-            &mut fs_mgr,
-            &input_update,
-            timer_tick_fired,
-            mouse_moved,
-            buttons_changed,
-            is_interacting,
-            media_animating,
-            scroll_val as isize,
-            mx,
-            my,
-            width,
-            height,
-        );
+        // Uygulama çizimi de hata izolasyonuna tabidir: bir uygulamanın
+        // çiziminde oluşan panik masaüstünü düşürmemeli, yalnızca o
+        // uygulamanın penceresini kapatmalıdır. Koruma olmadan bir panik
+        // `panic = "abort"` ile çekirdeği durdurur ve tüm sistem kilitlenir
+        // (kesmeler kapanır, etkileşimli hata istemi açılır).
+        let (render_guard, render_start) =
+            apps::guard::prepare_recoverable(apps::guard::NO_APP, apps::guard::NO_WINDOW);
+        if unsafe { apps::guard::begin(render_start) } {
+            event_render::render_frame(
+                &mut state,
+                &mut fb,
+                &mut compositor,
+                &mut apps.filemanager_app,
+                &mut apps.desktop_files,
+                &mut apps.settings_app,
+                &mut apps.notepad_app,
+                &mut apps.browser_app,
+                &mut apps.imageviewer_app,
+                &mut apps.musicplayer_app,
+                &mut apps.videoplayer_app,
+                &mut apps.taskmgr_app,
+                &mut apps.calculator_app,
+                &mut apps.paint_apps,
+                &mut apps.terminal_app,
+                &mut apps.installer_app,
+                &mut apps.viewer3d_app,
+                &mut apps.pkgmgr_app,
+                &mut apps.fps_game_app,
+                &mut apps.city_drive_app,
+                &now,
+                mouse,
+                keyboard,
+                memory_mgr,
+                &mut fs_mgr,
+                &input_update,
+                timer_tick_fired,
+                mouse_moved,
+                buttons_changed,
+                is_interacting,
+                media_animating,
+                scroll_val as isize,
+                mx,
+                my,
+                width,
+                height,
+            );
+            drop(render_guard);
+        } else {
+            // Kurtarma yolu: hata, döngünün başındaki [GUARD] işleyicisinde
+            // raporlanır ve hatalı uygulama kapatılır (guard bağlamı çizilen
+            // pencereye göre ayarlıdır; bkz. `apps::guard::ContextScope`).
+            // Burada yalnızca atlanan kare için tam yeniden çizim zorlanır.
+            state.force_render = true;
+        }
     }
 }

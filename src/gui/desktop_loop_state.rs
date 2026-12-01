@@ -54,7 +54,6 @@ pub struct DesktopLoopState {
 
     // --- Oyun bütçesi ---
     pub game_budget_strikes: u32,
-    pub fps3d_budget_strikes: u32,
 
     // --- UI durumu ---
     pub notepad_dragging: bool,
@@ -132,7 +131,6 @@ impl DesktopLoopState {
             speaker_on: false,
             game_sound_until_ms: 0,
             game_budget_strikes: 0,
-            fps3d_budget_strikes: 0,
             notepad_dragging: false,
             browser_address_dragging: false,
             browser_page_dragging: false,

@@ -359,7 +359,6 @@ fn app_memory_reports_have_stable_names_for_builtin_apps() {
         (3, "Web Gezgini"),
         (7, "Görev Yöneticisi"),
         (10, "Komut İstemi"),
-        (16, "FPS 3D"),
         (17, "Şehir Sürüşü"),
     ];
     for (id, name) in expected {

@@ -32,7 +32,7 @@ minOs (Sarman Edition) v2.6.0, Rust ile geliştirilmiş, `no_std` ve `no_main` k
 | **P0/P1 Tamamlanma** | 13/23 görev tamamlandı (%57) — P0 bellek-kaldırma grubu bitti |
 | **Kritik Düzeltmeler** | Fork/COW delimiter, munmap gerçek sayfa kaldırma + PT/PD/PDPT iadesi, SHARED refcount, ARP table |
 | **Güvenilen Kök CA** | 51 sertifika |
-| **Yerleşik Uygulama** | 17 kayıtlı uygulama (app ID 0–16) + Başlat Menüsü |
+| **Yerleşik Uygulama** | 17 kayıtlı uygulama (app ID 0–15 ve 17) + Başlat Menüsü |
 | **Çekirdek / ISO Boyutu** | ~2.0 MB / ~6.0 MB |
 
 ---
@@ -54,7 +54,5 @@ minOs (Sarman Edition) v2.6.0, Rust ile geliştirilmiş, `no_std` ve `no_main` k
 - **EC Fan Profilleri:** `fan_temp.rs` için EC (0x66/0x62) fan profilleri (Silent/Normal/Performance/Full/Auto) ve sıcaklığa göre otomatik geçiş.
 - **Ekran Ayarları:** PNG duvar kağıdı küçük resimleri önyükleme sırasında önceden çözülür; uzun işlemlerde kum saati imleci gösterilir.
 - **Watchdog:** Donmuş uygulama tespiti APIC zamanlayıcı kesmesinde bağımsız çalışır; sonlandırma ana döngüde `drain_frozen()` ile ertelenir ve yalnızca takılan uygulama işaretlenir.
-- **FPS 3D Performans Metrikleri:** FPS 3D Oyun tamamlanan karelerden gerçek `fps`/`min_fps`/`frame_ms` ölçer (`[FPS3D-METRICS]`); bütçe aşımında kısmi kare geri yüklenir. `test_qemu.ps1 -FpsStressTest` ile 10/30/60 dk stres doğrulaması.
-- **FPS Oyunu Menüsü ve Klavye Erişimi:** FPS Oyunu başlangıç/sonuç menülerini sunar; Hoş Geldin ekranı ve desteklenen form kontrollerinde Tab gezinme, Enter onaylama ve Esc vazgeçme kısayolları kullanılabilir.
-- **3D Oyun Nesneleri:** FPS Oyunu düşmanları ve Şehir Sürüş trafik araçları ile toplanabilir ödülleri artık düz billboard yerine ön/üst/yan yüzeyli 3D kutu olarak render eder; z-buffer testiyle duvarların arkasından sızdırılmazlar.
+- **3D Oyun Nesneleri:** Şehir Sürüş trafik araçları ile toplanabilir ödülleri artık düz billboard yerine ön/üst/yan yüzeyli 3D kutu olarak render eder; z-buffer testiyle duvarların arkasından sızdırılmazlar.
 - **QEMU Klavye/Fare:** Varsayılan çalıştırmada girdi çalışmıyordu (QEMU 11 varsayılan `pc` makinesine PS/2 aygıtı bağlı gelmez); `run.ps1` artık `qemu-xhci + usb-kbd + usb-tablet` (USB HID) bağlar.

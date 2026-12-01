@@ -31,7 +31,7 @@ minOs (Sarman Edition) v2.6.0 is a standalone 64-bit (`x86_64`) operating system
 | **Total Raw Rust Lines** | 178,452 lines (`src/` + `tests/` + `build.rs`) |
 | **Unit Tests** | 454 passed / 0 failed |
 | **Trusted Root CAs** | 51 certificates |
-| **Built-in Applications** | 17 registered apps (app ID 0–16) + Start Menu |
+| **Built-in Applications** | 17 registered apps (app IDs 0–15 and 17) + Start Menu |
 | **Kernel / ISO Size** | ~2.0 MB / ~6.0 MB |
 | **P0/P1 Completion** | 13/23 tasks completed (57%) — P0 memory-teardown group done |
 | **Critical Fixes** | Fork/COW delimiter, munmap real page teardown + PT/PD/PDPT reclaim, SHARED refcount, ARP table |
@@ -55,5 +55,3 @@ minOs (Sarman Edition) v2.6.0 is a standalone 64-bit (`x86_64`) operating system
 - **EC Fan Profiles:** `fan_temp.rs` EC (0x66/0x62) fan profiles (Silent/Normal/Performance/Full/Auto) with temperature-based auto-switching.
 - **Display Settings:** PNG wallpaper thumbnails are pre-decoded during boot; hourglass cursor shown during long operations.
 - **Watchdog:** Frozen-app detection runs independently in the APIC timer interrupt; termination is deferred to the main loop via `drain_frozen()` and only the stuck app is flagged.
-- **FPS 3D Performance Metrics:** FPS 3D Game measures real `fps`/`min_fps`/`frame_ms` from completed frames (`[FPS3D-METRICS]`); partial frames are rolled back on budget expiry. `test_qemu.ps1 -FpsStressTest` runs 10/30/60-minute stress validation.
-- **FPS Game Menus & Keyboard Access:** The FPS game has start/result menus; Tab navigation, Enter confirmation and Esc cancellation are available on the Welcome screen and supported form controls.

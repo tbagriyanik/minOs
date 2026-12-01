@@ -72,12 +72,9 @@ yazar.
 # Yeniden derleyerek
 ./test_qemu.ps1 -Rebuild
 
-# FPS 3D acilis + gercek FPS/min-FPS/frame-time stres testi (10/30/60 dk)
-./test_qemu.ps1 -FpsStressTest -FpsStressMinutes 10
-
 # Yapilandirilabilir sureli QEMU soak / panic testi (varsayilan 24 saat)
 ./test_stress_24h.ps1 -Hours 24
-./test_stress_24h.ps1 -Hours 0.05 -Fps3d   # kisa duman testi
+./test_stress_24h.ps1 -Hours 0.05   # kisa duman testi
 ```
 
 Test sonunda:

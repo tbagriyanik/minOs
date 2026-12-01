@@ -7,7 +7,6 @@ README dosyaları yalnızca öne çıkan yenilikleri özetler; tam liste buradad
 
 ### Son güncellemeler · Kasım 2026
 
-- **FPS oyunu:** Başlangıç ve sonuç ekranları kart düzeninde yenilendi; can/mermi HUD'ı ve sağlık, zırh, cephane gibi toplanabilir eşyalar açıkça gösteriliyor. Son bölüm tamamlanınca zafer, can sıfırlanınca kaybetme durumu ve puan gösteriliyor; sonuç ekranından yeniden başlanabiliyor. Render katmanları ayrı zaman bütçeleriyle çalışarak duvar, düşman ve HUD çiziminin yarım karelerde kaybolmasını önlüyor.
 - **Oyunlar:** Dama, Mayın Tarlası ve Satranç sekmelerine 8-top bilardo eklendi; gölgeli 3D top çizimi, nişan çizgisi, güç çubuğu ve basit AI içeriyor.
 - **Şehir Sürüş:** Harita 72×72 hücreye genişletildi; sürüş/geri vites ayarları, geri kamera görünümü ve derinlik testli ağaç çizimi eklendi.
 - **Web Tarayıcısı:** Fare ve dokunma girdileri için temel DOM olay dağıtımı, olay verileri ve olay dinleyicilerini kaldırma desteği eklendi.
@@ -38,7 +37,7 @@ README dosyaları yalnızca öne çıkan yenilikleri özetler; tam liste buradad
 - **Donanım doğrulama:** xHCI USB aygıt kaydı, USB Audio UAC1/UAC2, RTL8188/8192 Wi-Fi, AHCI `[AHCI-TEST]` self-testi, ağ kartı register readback testleri. NVMe veri yolu henüz uygulanmadı.
 - **Gerçek donanım düzeltmeleri:** Intel I219/I220/I225/I226 desteği (daha önce hiç çağrılmayan `i219.rs` yerine `e1000` yolu), PCI bus 0..255 taraması, 64-bit NIC BAR desteği, desteklenmeyen kart teşhisi, fare hız ölçeklemesi/ivmelenme düzeltmesi, USB HID varken PS/2 fare yolunun kapatılması, kare başına tek LFB yazımı + vblank beklemesi (yırtılma), **Fast Boot** açılış profili.
 - **Varsayılan USB HID giriş:** `run.ps1` varsayılan olarak `qemu-xhci + usb-kbd + usb-mouse` bağlar.
-- **3D nesneler:** FPS Oyunu düşmanları ve Şehir Sürüş araçları 3D kutu olarak render edilir; z-buffer testi.
+- **3D nesneler:** Şehir Sürüş araçları 3D kutu olarak render edilir; z-buffer testi.
 - **Güvenlik:** KASLR, `SYS_SECCOMP` syscall filtresi, ELF yükleyici sertleştirmesi; `test_stress_24h.ps1` soak/panik testi.
 - **Diğer:** WAV çift-tıklama (Müzik Çalar), döşeli arkaplan (Resim Gösterici), 3 yeni masaüstü görseli, Tab/Enter/Esc form gezintisi, render bütçesi ve deterministik `TimeBudget` testleri.
 
@@ -82,11 +81,7 @@ README dosyaları yalnızca öne çıkan yenilikleri özetler; tam liste buradad
 - **Kapanış akışı:** tüm kapanış/yeniden başlatma yolları tek `finish_system()` üzerinden VFS sync + sürücü kapanışı + görünür fazlarla çalışıyor.
 - Süreç yaşam döngüsü testi (`[PROC-TEST]`), `SYS_ALLOC_FRAME` çağrısının ring-3 güvenlik sınırı olarak devre dışı bırakılmasına (artık `u64::MAX` döner) göre güncellendi: geçersiz syscall + NULL tampon + sahiplik sınırları, COW fork paylaşımı/split, exec sonrası eski imaj ve kaynakların temizlenmesi, bloklanan `wait`'in çocuk çıkışıyla uyanması ve `SYS_FORK` hata yolunda kaynak iadesi doğrulanır. `test_qemu.ps1` içindeki yanlış-pozitif başarı kalıbı düzeltildi.
 - Watchdog donmuş uygulama tespiti APIC zamanlayıcı kesmesine taşındı (`watchdog::timer_tick()`); kesme bağlamında `try_lock` korumalı kısa kritik bölüm çalışır, sonlandırma ana döngüde `drain_frozen()` ile ertelenir.
-- FPS 3D Oyun (app ID 16) tamamlanan karelerden gerçek `fps`/`min_fps`/`frame_ms` metrikleri üretir (`[FPS3D-METRICS]`); açılış `[FPS3D] Uygulama açıldı` marker'ı ile doğrulanır.
-- FPS Oyunu başlangıç ve sonuç menüleri sunar; oyun tamamlandığında menüden yeniden başlatma veya çıkış yapılabilir.
 - Hoş Geldin ekranı, kurulum sihirbazı ve Dosya Yöneticisi form kontrollerinde Tab ile odak gezinmesi, Enter ile onaylama ve Esc ile vazgeçme kısayolları eklendi.
-- `test_qemu.ps1 -FpsStressTest [-FpsStressMinutes N|-FpsStressSeconds N]` QMP ile oyunu açar ve 10/30/60 dakikalık stres koşularında QEMU canlılığı ile pozitif metrikleri doğrular.
-- `RENDER_BUDGET_MS` aşımında yarım çizilmiş framebuffer artık görünmez; FPS 3D içerik bölgesi statik yedeğe alınıp tamamlanmazsa geri yüklenir.
 - `TimeBudget` için enjekte edilebilir test saati ve deterministik zaman aşımı testleri eklendi.
 - TLS/X.509 sertifika zinciri doğrulaması sıkılaştırıldı: güvenilmeyen zincir sertifikalarının tarihleri ve CA BasicConstraints/pathLen kısıtları; varsa CA `keyCertSign` ve yaprak KeyUsage/EKU uzantıları denetlenir. Bilinmeyen kritik uzantılar reddedilir. Host TLS testlerinde doğrulama kestirmesi kaldırıldı; geçerli RSA/ECDSA el sıkışmaları ile geçersiz ara CA senaryoları doğrulanır.
 - Host test paketi 446 test içerir (446 geçti / 0 hata).

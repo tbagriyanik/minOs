@@ -10,7 +10,7 @@ use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 static CURSOR_BUSY: AtomicUsize = AtomicUsize::new(0);
 
 /// Fare imlecinin tamamen gizlenmesi isteniyorsa `true` yapılır.
-/// FPS oyununda fare bakışı sırasında imleç gizlenir; Esc ile menüye
+/// Oyun penceresinde fare bakışı sırasında imleç gizlenir; menüye
 /// dönüldüğünde tekrar görünür olur.
 static CURSOR_HIDDEN: AtomicBool = AtomicBool::new(false);
 

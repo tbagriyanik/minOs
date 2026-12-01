@@ -4,9 +4,3 @@
 
 #[path = "../src/apps/gfx3d.rs"]
 pub mod gfx3d;
-
-#[path = "../src/apps/fps_enemy_model.rs"]
-pub mod fps_enemy_model;
-
-#[path = "../src/apps/fps_game.rs"]
-pub mod fps_game;

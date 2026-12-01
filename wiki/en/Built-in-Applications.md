@@ -1,6 +1,6 @@
 # 17 Built-in Applications + Start Menu
 
-minOs includes **17 registered built-in applications** (app ID 0–16) and a window manager, providing a full desktop experience. The table below also lists the **Start Menu**, which is part of the desktop shell rather than a registered app, so it has 18 rows.
+minOs includes **17 registered built-in applications** (app IDs 0–15 and 17) and a window manager, providing a full desktop experience. The table below also lists the **Start Menu**, which is part of the desktop shell rather than a registered app, so it has 18 rows.
 
 > **Lazy loading (v2.6.0+):** Shell applications (File Manager, System Settings, Web Browser, Music Player, Task Manager) stay resident in memory. All other applications are loaded on first launch via `AppInstances::load` and dropped from memory when their last window closes — idle apps consume no RAM. The `[APP-MEM]` serial report lists only currently loaded instances.
 
@@ -88,7 +88,5 @@ minOs includes a minimal client-side JavaScript engine (`src/apps/js.rs`, `no_st
 | **⌨️ Command Prompt (MinShell)** | UNIX/DOS-like interactive shell: file/folder management, memory status, network diagnostics, `curl` HTTP download, `format` disk formatting (FAT32/ext4/exFAT/ext2), `pkg`, `exec`, Tab completion and command history. |
 | **💽 One-Click Install (Installation Wizard)** | Step-by-step installation window: **1)** target disk selection (ATA hard disk / QCOW2), **2)** `Format (FAT32)` button to format disk, **3)** `One-Click Install` for permanent installation. Installation writes `MINOS.SYS` marker file, `README.TXT`, current `settings.cfg` settings and the entire VFS tree (`VFS.DAT` snapshot) to disk. `Format` and `One-Click Install` steps are confirmed via **confirmation dialogs**. |
 | **🧊 3D Viewer** | Cube, cylinder, sphere and pyramid meshes displayed in solid shading or wireframe mode; drag to rotate, zoom, auto-rotate and load shape/text from `.3d` files. Back-face culling and far-to-near painter's algorithm for correct solid object appearance. |
-| **🎮 FPS Game** | Raycasting-based 3D engine; mouse look, WASD movement, shading, enemy targets, radar and sound effects. |
-| **🎯 FPS 3D Game** | Real-metrics FPS application (app ID 16): `fps`/`min_fps`/`frame_ms`/`interval_ms` measured from completed frames (`[FPS3D-METRICS]`), live and minimum FPS on the HUD, partial-frame rollback on budget expiry. 10/30/60-minute stress validation via `test_qemu.ps1 -FpsStressTest`. |
 
 > **Note:** The **Control Panel** (`controlpanel.rs`) exists in `src/apps/`; settings and customization functions are executed via **System Settings** (`settings.rs`).

@@ -29,7 +29,6 @@ pub struct AppInstances {
     pub viewer3d_app: Option<apps::viewer3d::Viewer3DApp>,
     pub pkgmgr_app: Option<apps::pkgmgr::PackageManagerApp>,
     pub fps_game_app: Option<apps::game::GameApp>,
-    pub fps_3d_app: Option<apps::fps_game::FpsGameApp>,
     pub city_drive_app: Option<apps::city_drive::CityDriveApp>,
 }
 
@@ -50,7 +49,6 @@ impl AppInstances {
             12 => self.viewer3d_app.is_some(),
             13 => self.pkgmgr_app.is_some(),
             15 => self.fps_game_app.is_some(),
-            16 => self.fps_3d_app.is_some(),
             17 => self.city_drive_app.is_some(),
             _ => false,
         }
@@ -85,7 +83,6 @@ impl AppInstances {
                 self.pkgmgr_app = Some(pkgmgr);
             }
             15 => self.fps_game_app = Some(apps::game::GameApp::new()),
-            16 => self.fps_3d_app = Some(apps::fps_game::FpsGameApp::new()),
             17 => self.city_drive_app = Some(apps::city_drive::CityDriveApp::new()),
             _ => {}
         }
@@ -104,7 +101,6 @@ impl AppInstances {
             12 => self.viewer3d_app = None,
             13 => self.pkgmgr_app = None,
             15 => self.fps_game_app = None,
-            16 => self.fps_3d_app = None,
             17 => self.city_drive_app = None,
             _ => {}
         }
@@ -151,7 +147,6 @@ pub fn init_apps(
             viewer3d_app: None,
             pkgmgr_app: None,
             fps_game_app: None,
-            fps_3d_app: None,
             city_drive_app: None,
         },
         compositor: gui::MinGuiCompositor::new(),
@@ -178,7 +173,6 @@ pub fn init_apps(
         (13, "Paketler"),
         (14, "Kontrol"),
         (15, "Oyun"),
-        (16, "FPS3D"),
         (17, "Sehir"),
     ] {
         compositor.app_registry.register_builtin(id, name);
@@ -430,21 +424,6 @@ pub fn register_default_windows(
         height.saturating_sub(fps_h + scaled_taskbar_h()) / 2,
         fps_w,
         fps_h,
-        false,
-    ));
-
-    // 16: FPS 3D Game
-    let fps3d_w = 700.min(width.saturating_sub(20)).max(300);
-    let fps3d_h = 540
-        .min(height.saturating_sub(scaled_taskbar_h() + 10))
-        .max(200);
-    compositor.add_window(gui::Window::new(
-        "FPS 3D Oyun",
-        "FPS3D",
-        width.saturating_sub(fps3d_w) / 2,
-        height.saturating_sub(fps3d_h + scaled_taskbar_h()) / 2,
-        fps3d_w,
-        fps3d_h,
         false,
     ));
 

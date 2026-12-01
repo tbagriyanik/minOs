@@ -7,7 +7,6 @@ The README files only summarise the highlights; the full list lives here.
 
 ### Recent updates · November 2026
 
-- **FPS game:** Start and result screens now use a redesigned card layout; the health/ammo HUD and health, armor and ammo pickups are clearly presented. Completing the final level shows victory, running out of health shows defeat, and the result screen displays the score and allows a restart. Separate render-layer budgets prevent walls, enemies and the HUD from disappearing on partial frames.
 - **Games:** 8-ball billiards joins Checkers, Minesweeper and Chess, with shaded 3D balls, an aiming line, a power bar and basic AI.
 - **City Drive:** The map was expanded to 72×72 cells, with tuned driving/reverse controls, a rear camera view and depth-tested trees.
 - **Web browser:** Basic DOM event dispatch for mouse/touch input, event data and event-listener removal were added.
@@ -37,7 +36,7 @@ The README files only summarise the highlights; the full list lives here.
 - **UI/UX completions:** taskbar tab tooltips, browser Ctrl+S/O/W, File Manager real progress bar (`ProgressTracker`).
 - **Hardware validation:** xHCI USB device registry, USB Audio UAC1/UAC2, RTL8188/8192 Wi-Fi, AHCI `[AHCI-TEST]` self-test, NIC register readback tests. NVMe data path not yet implemented.
 - **Default USB HID input:** `run.ps1` attaches `qemu-xhci + usb-kbd + usb-mouse` by default.
-- **3D objects:** FPS Game enemies and City Drive vehicles rendered as 3D boxes; z-buffer testing.
+- **3D objects:** City Drive vehicles rendered as 3D boxes; z-buffer testing.
 - **Security:** KASLR, `SYS_SECCOMP` syscall filter, ELF loader hardening; `test_stress_24h.ps1` soak/panic test.
 - **Other:** WAV double-click (Music Player), tiled wallpaper (Image Viewer), three new wallpapers, Tab/Enter/Esc form navigation, render budget and deterministic `TimeBudget` tests.
 
@@ -81,11 +80,7 @@ The README files only summarise the highlights; the full list lives here.
 - **Shutdown flow:** every shutdown/restart path now goes through one `finish_system()` helper with VFS sync, driver shutdown and visible phases.
 - Process lifecycle test (`[PROC-TEST]`) updated for `SYS_ALLOC_FRAME` being disabled as a ring-3 security boundary (now returns `u64::MAX`): invalid syscall + NULL buffer + ownership limits, COW fork sharing/split, old-image and resource teardown after `exec`, wake of a blocked `wait` on child exit, and `SYS_FORK` error-path resource return are verified. A false-positive success pattern in `test_qemu.ps1` was fixed.
 - Watchdog frozen-app detection moved to the APIC timer interrupt (`watchdog::timer_tick()`); interrupt context uses a short `try_lock`-guarded section and termination is deferred to the main loop via `drain_frozen()`.
-- FPS 3D Game (app ID 16) reports real `fps`/`min_fps`/`frame_ms` metrics from completed frames (`[FPS3D-METRICS]`); launch is verified via the `[FPS3D] Uygulama açıldı` marker.
-- The FPS game has start and result menus, with options to restart or exit after a game ends.
 - Tab focus navigation, Enter confirmation and Esc cancellation were added to form controls on the Welcome screen, installer and File Manager.
-- `test_qemu.ps1 -FpsStressTest [-FpsStressMinutes N|-FpsStressSeconds N]` opens the game via QMP and validates QEMU liveness plus positive metrics during 10/30/60-minute stress runs.
-- On `RENDER_BUDGET_MS` expiry, half-drawn framebuffer content is no longer visible; the FPS 3D content region is backed up and restored when the render does not complete.
 - `TimeBudget` gained an injectable test clock and deterministic timeout tests.
 - TLS/X.509 chain validation is stricter: validity dates and CA BasicConstraints/pathLen are checked for every non-anchor chain certificate; CA `keyCertSign` and leaf KeyUsage/EKU extensions are enforced when present. Unknown critical extensions are rejected. The test-only validation bypass was removed; valid RSA/ECDSA handshakes and invalid intermediate CA cases are covered.
 - The host test suite contains 446 tests (446 passed / 0 failed).

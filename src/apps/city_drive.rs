@@ -1868,7 +1868,7 @@ impl CityDriveApp {
             return true;
         }
 
-        // Menü ekranı: 3D dünyayı çizme, sadece menüyü göster (FPS oyunundaki gibi).
+        // Menü ekranı: 3D dünyayı çizme, sadece menüyü göster.
         // Bu sayede ilk ekranda dünya kırpık/parçalı görünmez.
         if self.state == CityState::Menu {
             fb.draw_rect(win_x, top, win_w, view_h, 0x080B10);

@@ -18,8 +18,6 @@ minOs is a standalone 64-bit (`x86_64`) operating system written in Rust. Its ke
 - Application instances are lazily loaded: shell apps (File Manager, Settings, Browser, Music, Task Manager) stay resident; all other apps are loaded on first launch via `AppInstances::load` and dropped from memory when their last window closes — idle apps consume no RAM.
 - Driver visibility and debugging: a shared status model tracks every hardware driver as `Ready` / `Unavailable` / `Error`, logging error codes and init timing to serial. The Control Panel gained a **Drivers** tab (status table + network/graphics/audio/storage details + **Rescan**); apps whose driver failed are safely blocked.
 - File Manager and the Installation Wizard now use confirmation dialogs: creating a new file/folder, renaming and deleting (move to Recycle Bin or permanent delete) all require a labeled confirm window — Enter confirms, Esc cancels. The wizard's `Format` and `One-Click Install` steps ask for the same confirmation.
-- Frozen-app monitoring now runs independently of the main loop, and the FPS 3D app reports real frame-rate measurements.
-- The FPS game now has a refreshed start/result panel, health and ammo pickups, a health/ammo HUD, victory/defeat states, and a score/restart result panel.
 - The Games app adds 8-ball billiards with shaded 3D balls, an aiming line, power bar and basic AI. City Drive's map is larger, with depth-tested trees and improved reverse-camera/driving controls.
 - The browser now dispatches basic mouse/touch DOM events with event data and listener removal.
 - Incomplete frames are no longer displayed when the render budget expires.

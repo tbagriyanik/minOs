@@ -1,10 +1,10 @@
 //! Ortak 3B ağ (mesh) rasterizasyonu.
 //!
-//! Hem FPS oyunundaki düşman modelleri hem de şehir sürüşü oyunundaki trafik
-//! araçları bu modülü kullanır. Dünya uzayındaki kutular (döndürülmüş eksen
-//! hizalı kutular) perspektif izdüşümle ekrana taşınır, düz gölgelendirme
-//! ile aydınlatılır, yüzeyler uzaktan yakına sıralanır (painter's algorithm)
-//! ve sütun başına tutulan derinlik tamponuna göre kırpılır.
+//! Şehir sürüşü oyunundaki trafik araçları bu modülü kullanır. Dünya
+//! uzayındaki kutular (döndürülmüş eksen hizalı kutular) perspektif
+//! izdüşümle ekrana taşınır, düz gölgelendirme ile aydınlatılır, yüzeyler
+//! uzaktan yakına sıralanır (painter's algorithm) ve sütun başına tutulan
+//! derinlik tamponuna göre kırpılır.
 //!
 //! Modül çekirdek bağımlılığından arındırılmıştır: piksel çıktısı
 //! [`PixelSink`], zaman kontrolü ise [`RenderBudget`] trait'i ile sağlanır.
@@ -17,8 +17,8 @@ use crate::time_budget::TimeBudget;
 /// Çekirdeğin zaman bütçesini model çizimine bağlar.
 ///
 /// `TimeBudget` çekirdeğe özgü olduğu için bu impl burada (trait'in
-/// tanımlandığı yerde) durur; böylece hem FPS oyunu hem şehir sürüşü
-/// aynı bütçe tipini kullanabilir.
+/// tanımlandığı yerde) durur; böylece şehir sürüşü aynı bütçe tipini
+/// kullanabilir.
 impl RenderBudget for TimeBudget {
     fn expired(&self) -> bool {
         self.is_expired()
